@@ -16,7 +16,7 @@ from connectrpc.server import ConnectASGIApplication, ConnectWSGIApplication, DE
 from protobuf import DescService
 
 from . import members_pb
-from .members_pb import AssignRoleRequest, AssignRoleResponse, BatchGetMembersRequest, BatchGetMembersResponse, ChangeUserPasswordRequest, ChangeUserPasswordResponse, ClearUsernameCooldownRequest, ClearUsernameCooldownResponse, DeleteUserRequest, DeleteUserResponse, GetMemberRequest, GetMemberResponse, ListMembersRequest, ListMembersResponse, RevokeRoleRequest, RevokeRoleResponse
+from .members_pb import AssignRoleRequest, AssignRoleResponse, BatchGetMembersRequest, BatchGetMembersResponse, ChangeUserPasswordRequest, ChangeUserPasswordResponse, ClearUsernameCooldownRequest, ClearUsernameCooldownResponse, DeleteUserRequest, DeleteUserResponse, GetMemberRequest, GetMemberResponse, GetUserRoleAssignmentsRequest, GetUserRoleAssignmentsResponse, ListMembersRequest, ListMembersResponse, RevokeRoleRequest, RevokeRoleResponse, SetUserDeactivatedRequest, SetUserDeactivatedResponse
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Iterable, Mapping
@@ -48,6 +48,15 @@ class AdminUserService(Protocol):
     async def batch_get_members(self, request: BatchGetMembersRequest, ctx: RequestContext[BatchGetMembersRequest, BatchGetMembersResponse], /) -> BatchGetMembersResponse:
         """
         Gets server member rows for multiple users. Requires admin.view-users.
+        """
+        raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
+
+    async def get_user_role_assignments(self, request: GetUserRoleAssignmentsRequest, ctx: RequestContext[GetUserRoleAssignmentsRequest, GetUserRoleAssignmentsResponse], /) -> GetUserRoleAssignmentsResponse:
+        """
+        Gets explicit roles and current assignment limits for one human user.
+        Requires role.assign, with privileged mode active for human sessions;
+        admin.view-users is not required. Returns NOT_FOUND for an unknown or
+        deleted user, and FAILED_PRECONDITION for a bot account.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
@@ -84,6 +93,16 @@ class AdminUserService(Protocol):
         """
         Deletes a user account as an admin action. Requires user.delete-any for
         other users or user.delete-self for the caller.
+        """
+        raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
+
+    async def set_user_deactivated(self, request: SetUserDeactivatedRequest, ctx: RequestContext[SetUserDeactivatedRequest, SetUserDeactivatedResponse], /) -> SetUserDeactivatedResponse:
+        """
+        Deactivates or reactivates a human account. Requires user.manage-accounts.
+        The caller cannot target their own account or an owner account.
+        Deactivation immediately invalidates existing sessions and prevents sign-in.
+        Reactivation permits new sign-ins; old sessions remain invalid.
+        Repeating the current state succeeds without changing it.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
@@ -135,6 +154,16 @@ class AdminUserServiceASGIApplication(ConnectASGIApplication[AdminUserService]):
                     ),
                     function=svc.batch_get_members,
                 ),
+                "/chatto.admin.v1.AdminUserService/GetUserRoleAssignments": Endpoint.unary(
+                    method=MethodInfo(
+                        name="GetUserRoleAssignments",
+                        service_name="chatto.admin.v1.AdminUserService",
+                        input=GetUserRoleAssignmentsRequest,
+                        output=GetUserRoleAssignmentsResponse,
+                        idempotency_level=IdempotencyLevel.UNKNOWN,
+                    ),
+                    function=svc.get_user_role_assignments,
+                ),
                 "/chatto.admin.v1.AdminUserService/AssignRole": Endpoint.unary(
                     method=MethodInfo(
                         name="AssignRole",
@@ -184,6 +213,16 @@ class AdminUserServiceASGIApplication(ConnectASGIApplication[AdminUserService]):
                         idempotency_level=IdempotencyLevel.UNKNOWN,
                     ),
                     function=svc.delete_user,
+                ),
+                "/chatto.admin.v1.AdminUserService/SetUserDeactivated": Endpoint.unary(
+                    method=MethodInfo(
+                        name="SetUserDeactivated",
+                        service_name="chatto.admin.v1.AdminUserService",
+                        input=SetUserDeactivatedRequest,
+                        output=SetUserDeactivatedResponse,
+                        idempotency_level=IdempotencyLevel.UNKNOWN,
+                    ),
+                    function=svc.set_user_deactivated,
                 ),
             },
             interceptors=interceptors,
@@ -267,6 +306,32 @@ class AdminUserServiceClient(ConnectClient):
                 service_name="chatto.admin.v1.AdminUserService",
                 input=BatchGetMembersRequest,
                 output=BatchGetMembersResponse,
+                idempotency_level=IdempotencyLevel.UNKNOWN,
+            ),
+            headers=headers,
+            timeout_ms=timeout_ms,
+        )
+
+    async def get_user_role_assignments(
+        self,
+        request: GetUserRoleAssignmentsRequest,
+        *,
+        headers: Headers | Mapping[str, str] | None = None, 
+        timeout_ms: int | None = None,
+    ) -> GetUserRoleAssignmentsResponse:
+        """
+        Gets explicit roles and current assignment limits for one human user.
+        Requires role.assign, with privileged mode active for human sessions;
+        admin.view-users is not required. Returns NOT_FOUND for an unknown or
+        deleted user, and FAILED_PRECONDITION for a bot account.
+        """
+        return await self.execute_unary(
+            request=request,
+            method=MethodInfo(
+                name="GetUserRoleAssignments",
+                service_name="chatto.admin.v1.AdminUserService",
+                input=GetUserRoleAssignmentsRequest,
+                output=GetUserRoleAssignmentsResponse,
                 idempotency_level=IdempotencyLevel.UNKNOWN,
             ),
             headers=headers,
@@ -394,6 +459,33 @@ class AdminUserServiceClient(ConnectClient):
             timeout_ms=timeout_ms,
         )
 
+    async def set_user_deactivated(
+        self,
+        request: SetUserDeactivatedRequest,
+        *,
+        headers: Headers | Mapping[str, str] | None = None, 
+        timeout_ms: int | None = None,
+    ) -> SetUserDeactivatedResponse:
+        """
+        Deactivates or reactivates a human account. Requires user.manage-accounts.
+        The caller cannot target their own account or an owner account.
+        Deactivation immediately invalidates existing sessions and prevents sign-in.
+        Reactivation permits new sign-ins; old sessions remain invalid.
+        Repeating the current state succeeds without changing it.
+        """
+        return await self.execute_unary(
+            request=request,
+            method=MethodInfo(
+                name="SetUserDeactivated",
+                service_name="chatto.admin.v1.AdminUserService",
+                input=SetUserDeactivatedRequest,
+                output=SetUserDeactivatedResponse,
+                idempotency_level=IdempotencyLevel.UNKNOWN,
+            ),
+            headers=headers,
+            timeout_ms=timeout_ms,
+        )
+
 class AdminUserServiceSync(Protocol):
     """
     Server-admin user management commands and member-detail reads.
@@ -415,6 +507,15 @@ class AdminUserServiceSync(Protocol):
     def batch_get_members(self, request: BatchGetMembersRequest, ctx: RequestContext[BatchGetMembersRequest, BatchGetMembersResponse], /) -> BatchGetMembersResponse:
         """
         Gets server member rows for multiple users. Requires admin.view-users.
+        """
+        raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
+
+    def get_user_role_assignments(self, request: GetUserRoleAssignmentsRequest, ctx: RequestContext[GetUserRoleAssignmentsRequest, GetUserRoleAssignmentsResponse], /) -> GetUserRoleAssignmentsResponse:
+        """
+        Gets explicit roles and current assignment limits for one human user.
+        Requires role.assign, with privileged mode active for human sessions;
+        admin.view-users is not required. Returns NOT_FOUND for an unknown or
+        deleted user, and FAILED_PRECONDITION for a bot account.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
@@ -451,6 +552,16 @@ class AdminUserServiceSync(Protocol):
         """
         Deletes a user account as an admin action. Requires user.delete-any for
         other users or user.delete-self for the caller.
+        """
+        raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
+
+    def set_user_deactivated(self, request: SetUserDeactivatedRequest, ctx: RequestContext[SetUserDeactivatedRequest, SetUserDeactivatedResponse], /) -> SetUserDeactivatedResponse:
+        """
+        Deactivates or reactivates a human account. Requires user.manage-accounts.
+        The caller cannot target their own account or an owner account.
+        Deactivation immediately invalidates existing sessions and prevents sign-in.
+        Reactivation permits new sign-ins; old sessions remain invalid.
+        Repeating the current state succeeds without changing it.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
@@ -499,6 +610,16 @@ class AdminUserServiceWSGIApplication(ConnectWSGIApplication):
                         idempotency_level=IdempotencyLevel.UNKNOWN,
                     ),
                     function=service.batch_get_members,
+                ),
+                "/chatto.admin.v1.AdminUserService/GetUserRoleAssignments": EndpointSync.unary(
+                    method=MethodInfo(
+                        name="GetUserRoleAssignments",
+                        service_name="chatto.admin.v1.AdminUserService",
+                        input=GetUserRoleAssignmentsRequest,
+                        output=GetUserRoleAssignmentsResponse,
+                        idempotency_level=IdempotencyLevel.UNKNOWN,
+                    ),
+                    function=service.get_user_role_assignments,
                 ),
                 "/chatto.admin.v1.AdminUserService/AssignRole": EndpointSync.unary(
                     method=MethodInfo(
@@ -549,6 +670,16 @@ class AdminUserServiceWSGIApplication(ConnectWSGIApplication):
                         idempotency_level=IdempotencyLevel.UNKNOWN,
                     ),
                     function=service.delete_user,
+                ),
+                "/chatto.admin.v1.AdminUserService/SetUserDeactivated": EndpointSync.unary(
+                    method=MethodInfo(
+                        name="SetUserDeactivated",
+                        service_name="chatto.admin.v1.AdminUserService",
+                        input=SetUserDeactivatedRequest,
+                        output=SetUserDeactivatedResponse,
+                        idempotency_level=IdempotencyLevel.UNKNOWN,
+                    ),
+                    function=service.set_user_deactivated,
                 ),
             },
             interceptors=interceptors,
@@ -630,6 +761,31 @@ class AdminUserServiceClientSync(ConnectClientSync):
                 service_name="chatto.admin.v1.AdminUserService",
                 input=BatchGetMembersRequest,
                 output=BatchGetMembersResponse,
+                idempotency_level=IdempotencyLevel.UNKNOWN,
+            ),
+            headers=headers,
+            timeout_ms=timeout_ms,
+        )
+    def get_user_role_assignments(
+        self,
+        request: GetUserRoleAssignmentsRequest,
+        *,
+        headers: Headers | Mapping[str, str] | None = None, 
+        timeout_ms: int | None = None,
+    ) -> GetUserRoleAssignmentsResponse:
+        """
+        Gets explicit roles and current assignment limits for one human user.
+        Requires role.assign, with privileged mode active for human sessions;
+        admin.view-users is not required. Returns NOT_FOUND for an unknown or
+        deleted user, and FAILED_PRECONDITION for a bot account.
+        """
+        return self.execute_unary(
+            request=request,
+            method=MethodInfo(
+                name="GetUserRoleAssignments",
+                service_name="chatto.admin.v1.AdminUserService",
+                input=GetUserRoleAssignmentsRequest,
+                output=GetUserRoleAssignmentsResponse,
                 idempotency_level=IdempotencyLevel.UNKNOWN,
             ),
             headers=headers,
@@ -746,6 +902,32 @@ class AdminUserServiceClientSync(ConnectClientSync):
                 service_name="chatto.admin.v1.AdminUserService",
                 input=DeleteUserRequest,
                 output=DeleteUserResponse,
+                idempotency_level=IdempotencyLevel.UNKNOWN,
+            ),
+            headers=headers,
+            timeout_ms=timeout_ms,
+        )
+    def set_user_deactivated(
+        self,
+        request: SetUserDeactivatedRequest,
+        *,
+        headers: Headers | Mapping[str, str] | None = None, 
+        timeout_ms: int | None = None,
+    ) -> SetUserDeactivatedResponse:
+        """
+        Deactivates or reactivates a human account. Requires user.manage-accounts.
+        The caller cannot target their own account or an owner account.
+        Deactivation immediately invalidates existing sessions and prevents sign-in.
+        Reactivation permits new sign-ins; old sessions remain invalid.
+        Repeating the current state succeeds without changing it.
+        """
+        return self.execute_unary(
+            request=request,
+            method=MethodInfo(
+                name="SetUserDeactivated",
+                service_name="chatto.admin.v1.AdminUserService",
+                input=SetUserDeactivatedRequest,
+                output=SetUserDeactivatedResponse,
                 idempotency_level=IdempotencyLevel.UNKNOWN,
             ),
             headers=headers,

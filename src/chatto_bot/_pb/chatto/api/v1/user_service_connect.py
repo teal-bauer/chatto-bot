@@ -56,8 +56,8 @@ class UserService(Protocol):
         """
         Updates the target user's login, display name, and/or bio. Users can
         update themselves. Updating another human requires user.manage-accounts.
-        A human who updates a bot needs ownership of the bot,
-        user.manage-accounts, or bot.manage. A bot cannot target another account.
+        A caller who updates another bot needs ownership of the bot,
+        user.manage-accounts, or bot.manage. Bot callers use the same permission checks.
         A login change returns FAILED_PRECONDITION while the target's
         username-change cooldown is active. A successful login change starts a
         new cooldown. This also applies when a bot owner or bot manager changes a
@@ -72,9 +72,9 @@ class UserService(Protocol):
         """
         Uploads and sets an avatar for the target user. Users can update
         themselves. Updating another human requires user.manage-accounts.
-        A human who updates a bot needs ownership of the bot,
+        A caller who updates another bot needs ownership of the bot,
         user.manage-accounts, or bot.manage.
-        A bot cannot target another account. Unknown or deleted targets return
+        Bot callers use the same permission checks. Unknown or deleted targets return
         NOT_FOUND. Invalid IDs or missing images return INVALID_ARGUMENT.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
@@ -264,8 +264,8 @@ class UserServiceClient(ConnectClient):
         """
         Updates the target user's login, display name, and/or bio. Users can
         update themselves. Updating another human requires user.manage-accounts.
-        A human who updates a bot needs ownership of the bot,
-        user.manage-accounts, or bot.manage. A bot cannot target another account.
+        A caller who updates another bot needs ownership of the bot,
+        user.manage-accounts, or bot.manage. Bot callers use the same permission checks.
         A login change returns FAILED_PRECONDITION while the target's
         username-change cooldown is active. A successful login change starts a
         new cooldown. This also applies when a bot owner or bot manager changes a
@@ -297,9 +297,9 @@ class UserServiceClient(ConnectClient):
         """
         Uploads and sets an avatar for the target user. Users can update
         themselves. Updating another human requires user.manage-accounts.
-        A human who updates a bot needs ownership of the bot,
+        A caller who updates another bot needs ownership of the bot,
         user.manage-accounts, or bot.manage.
-        A bot cannot target another account. Unknown or deleted targets return
+        Bot callers use the same permission checks. Unknown or deleted targets return
         NOT_FOUND. Invalid IDs or missing images return INVALID_ARGUMENT.
         """
         return await self.execute_unary(
@@ -369,8 +369,8 @@ class UserServiceSync(Protocol):
         """
         Updates the target user's login, display name, and/or bio. Users can
         update themselves. Updating another human requires user.manage-accounts.
-        A human who updates a bot needs ownership of the bot,
-        user.manage-accounts, or bot.manage. A bot cannot target another account.
+        A caller who updates another bot needs ownership of the bot,
+        user.manage-accounts, or bot.manage. Bot callers use the same permission checks.
         A login change returns FAILED_PRECONDITION while the target's
         username-change cooldown is active. A successful login change starts a
         new cooldown. This also applies when a bot owner or bot manager changes a
@@ -385,9 +385,9 @@ class UserServiceSync(Protocol):
         """
         Uploads and sets an avatar for the target user. Users can update
         themselves. Updating another human requires user.manage-accounts.
-        A human who updates a bot needs ownership of the bot,
+        A caller who updates another bot needs ownership of the bot,
         user.manage-accounts, or bot.manage.
-        A bot cannot target another account. Unknown or deleted targets return
+        Bot callers use the same permission checks. Unknown or deleted targets return
         NOT_FOUND. Invalid IDs or missing images return INVALID_ARGUMENT.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
@@ -572,8 +572,8 @@ class UserServiceClientSync(ConnectClientSync):
         """
         Updates the target user's login, display name, and/or bio. Users can
         update themselves. Updating another human requires user.manage-accounts.
-        A human who updates a bot needs ownership of the bot,
-        user.manage-accounts, or bot.manage. A bot cannot target another account.
+        A caller who updates another bot needs ownership of the bot,
+        user.manage-accounts, or bot.manage. Bot callers use the same permission checks.
         A login change returns FAILED_PRECONDITION while the target's
         username-change cooldown is active. A successful login change starts a
         new cooldown. This also applies when a bot owner or bot manager changes a
@@ -604,9 +604,9 @@ class UserServiceClientSync(ConnectClientSync):
         """
         Uploads and sets an avatar for the target user. Users can update
         themselves. Updating another human requires user.manage-accounts.
-        A human who updates a bot needs ownership of the bot,
+        A caller who updates another bot needs ownership of the bot,
         user.manage-accounts, or bot.manage.
-        A bot cannot target another account. Unknown or deleted targets return
+        Bot callers use the same permission checks. Unknown or deleted targets return
         NOT_FOUND. Invalid IDs or missing images return INVALID_ARGUMENT.
         """
         return self.execute_unary(

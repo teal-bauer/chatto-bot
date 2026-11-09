@@ -68,7 +68,7 @@ class CapabilityGrant(Message[_CapabilityGrantFields]):
     - dm.start
     - admin.view-users
     - user.manage-accounts
-    - user.invite
+    - user.manage-invites
     - role.assign
     - role.view
     - role.manage

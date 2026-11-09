@@ -50,8 +50,8 @@ class ThreadService(Protocol):
 
     async def list_thread_participants(self, request: ListThreadParticipantsRequest, ctx: RequestContext[ListThreadParticipantsRequest, ListThreadParticipantsResponse], /) -> ListThreadParticipantsResponse:
         """
-        Lists distinct authors of non-retracted replies, excluding erased users.
-        The root author is included only if they also replied. Requires the same
+        Lists the root author and distinct authors of non-retracted replies,
+        excluding erased users. Each author appears once. Requires the same
         membership and message-read access as GetThreadEvents.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
@@ -297,8 +297,8 @@ class ThreadServiceClient(ConnectClient):
         timeout_ms: int | None = None,
     ) -> ListThreadParticipantsResponse:
         """
-        Lists distinct authors of non-retracted replies, excluding erased users.
-        The root author is included only if they also replied. Requires the same
+        Lists the root author and distinct authors of non-retracted replies,
+        excluding erased users. Each author appears once. Requires the same
         membership and message-read access as GetThreadEvents.
         """
         return await self.execute_unary(
@@ -496,8 +496,8 @@ class ThreadServiceSync(Protocol):
 
     def list_thread_participants(self, request: ListThreadParticipantsRequest, ctx: RequestContext[ListThreadParticipantsRequest, ListThreadParticipantsResponse], /) -> ListThreadParticipantsResponse:
         """
-        Lists distinct authors of non-retracted replies, excluding erased users.
-        The root author is included only if they also replied. Requires the same
+        Lists the root author and distinct authors of non-retracted replies,
+        excluding erased users. Each author appears once. Requires the same
         membership and message-read access as GetThreadEvents.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
@@ -739,8 +739,8 @@ class ThreadServiceClientSync(ConnectClientSync):
         timeout_ms: int | None = None,
     ) -> ListThreadParticipantsResponse:
         """
-        Lists distinct authors of non-retracted replies, excluding erased users.
-        The root author is included only if they also replied. Requires the same
+        Lists the root author and distinct authors of non-retracted replies,
+        excluding erased users. Each author appears once. Requires the same
         membership and message-read access as GetThreadEvents.
         """
         return self.execute_unary(

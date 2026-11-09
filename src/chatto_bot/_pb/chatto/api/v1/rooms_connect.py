@@ -19,7 +19,7 @@ from . import rooms_pb
 from .member_directory_pb import BatchGetMembersRequest, BatchGetMembersResponse, GetMemberRequest, GetMemberResponse, ListMembersRequest, ListMembersResponse
 from .read_state_pb import BatchGetRoomReadStatesRequest, BatchGetRoomReadStatesResponse, GetRoomReadStateRequest, GetRoomReadStateResponse, MarkRoomAsReadRequest, MarkRoomAsReadResponse
 from .room_timeline_pb import GetRoomEventsAroundRequest, GetRoomEventsAroundResponse, GetRoomEventsRequest, GetRoomEventsResponse
-from .rooms_pb import AddMemberRequest, AddMemberResponse, ArchiveRoomRequest, ArchiveRoomResponse, CreatePinnedMessageRequest, CreatePinnedMessageResponse, CreateRoomRequest, CreateRoomResponse, DeletePinnedMessageRequest, DeletePinnedMessageResponse, JoinRoomGroupRequest, JoinRoomGroupResponse, JoinRoomRequest, JoinRoomResponse, LeaveRoomRequest, LeaveRoomResponse, LiftSuspensionRequest, LiftSuspensionResponse, ListPinnedMessagesRequest, ListPinnedMessagesResponse, ListRoomAttachmentsRequest, ListRoomAttachmentsResponse, ListSuspensionsRequest, ListSuspensionsResponse, RefreshTypingIndicatorRequest, RefreshTypingIndicatorResponse, RemoveMemberRequest, RemoveMemberResponse, RemoveUserRequest, RemoveUserResponse, StartDMRequest, StartDMResponse, UnarchiveRoomRequest, UnarchiveRoomResponse, UpdateRoomRequest, UpdateRoomResponse
+from .rooms_pb import AddMemberRequest, AddMemberResponse, ArchiveRoomRequest, ArchiveRoomResponse, ClearNoticeRequest, ClearNoticeResponse, CreatePinnedMessageRequest, CreatePinnedMessageResponse, CreateRoomRequest, CreateRoomResponse, DeletePinnedMessageRequest, DeletePinnedMessageResponse, GetNoticeRequest, GetNoticeResponse, JoinRoomGroupRequest, JoinRoomGroupResponse, JoinRoomRequest, JoinRoomResponse, LeaveRoomRequest, LeaveRoomResponse, LiftSuspensionRequest, LiftSuspensionResponse, ListPinnedMessagesRequest, ListPinnedMessagesResponse, ListRoomAttachmentsRequest, ListRoomAttachmentsResponse, ListSuspensionsRequest, ListSuspensionsResponse, PublishNoticeRequest, PublishNoticeResponse, RefreshTypingIndicatorRequest, RefreshTypingIndicatorResponse, RemoveMemberRequest, RemoveMemberResponse, RemoveUserRequest, RemoveUserResponse, StartDMRequest, StartDMResponse, UnarchiveRoomRequest, UnarchiveRoomResponse, UpdateRoomRequest, UpdateRoomResponse
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Iterable, Mapping
@@ -40,6 +40,27 @@ class RoomService(Protocol):
     should still be preferred when an operation is not naturally room-scoped or
     when the resource needs an independent CRUD/batch surface.
     """
+    async def get_notice(self, request: GetNoticeRequest, ctx: RequestContext[GetNoticeRequest, GetNoticeResponse], /) -> GetNoticeResponse:
+        """
+        Reads a channel notice. Requires current room membership, including in
+        archived rooms. A room without a notice returns an empty body.
+        """
+        raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
+
+    async def publish_notice(self, request: PublishNoticeRequest, ctx: RequestContext[PublishNoticeRequest, PublishNoticeResponse], /) -> PublishNoticeResponse:
+        """
+        Publishes, corrects, or explicitly republishes a notice. Requires current
+        membership and room.manage-notice. Archived rooms reject writes. A stale
+        expected_version returns ABORTED; preserve the draft and reload before retry.
+        """
+        raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
+
+    async def clear_notice(self, request: ClearNoticeRequest, ctx: RequestContext[ClearNoticeRequest, ClearNoticeResponse], /) -> ClearNoticeResponse:
+        """
+        Clears a notice under the same access and version rules as PublishNotice.
+        """
+        raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
+
     async def get_room_read_state(self, request: GetRoomReadStateRequest, ctx: RequestContext[GetRoomReadStateRequest, GetRoomReadStateResponse], /) -> GetRoomReadStateResponse:
         """
         Reads the current viewer's stored marker without changing it. Requires the
@@ -144,7 +165,8 @@ class RoomService(Protocol):
         Adds an account as an explicit channel-room member. room.manage for this
         room or user.manage-accounts overrides the target's missing room.join.
         Bot owners and bot.manage holders may also add bots, but without either
-        override the bot needs effective room.join, bounded by its owner's authority.
+        override the acting human needs effective room.join. The bot's own
+        room.join is required only when the bot joins itself through JoinRoom.
         Preserves permission grants. Suspensions, archived, universal, and DM rooms prevent adding.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
@@ -273,6 +295,36 @@ class RoomServiceASGIApplication(ConnectASGIApplication[RoomService]):
         super().__init__(
             service=service,
             endpoints=lambda svc: {
+                "/chatto.api.v1.RoomService/GetNotice": Endpoint.unary(
+                    method=MethodInfo(
+                        name="GetNotice",
+                        service_name="chatto.api.v1.RoomService",
+                        input=GetNoticeRequest,
+                        output=GetNoticeResponse,
+                        idempotency_level=IdempotencyLevel.UNKNOWN,
+                    ),
+                    function=svc.get_notice,
+                ),
+                "/chatto.api.v1.RoomService/PublishNotice": Endpoint.unary(
+                    method=MethodInfo(
+                        name="PublishNotice",
+                        service_name="chatto.api.v1.RoomService",
+                        input=PublishNoticeRequest,
+                        output=PublishNoticeResponse,
+                        idempotency_level=IdempotencyLevel.UNKNOWN,
+                    ),
+                    function=svc.publish_notice,
+                ),
+                "/chatto.api.v1.RoomService/ClearNotice": Endpoint.unary(
+                    method=MethodInfo(
+                        name="ClearNotice",
+                        service_name="chatto.api.v1.RoomService",
+                        input=ClearNoticeRequest,
+                        output=ClearNoticeResponse,
+                        idempotency_level=IdempotencyLevel.UNKNOWN,
+                    ),
+                    function=svc.clear_notice,
+                ),
                 "/chatto.api.v1.RoomService/GetRoomReadState": Endpoint.unary(
                     method=MethodInfo(
                         name="GetRoomReadState",
@@ -556,6 +608,78 @@ class RoomServiceClient(ConnectClient):
     should still be preferred when an operation is not naturally room-scoped or
     when the resource needs an independent CRUD/batch surface.
     """
+    async def get_notice(
+        self,
+        request: GetNoticeRequest,
+        *,
+        headers: Headers | Mapping[str, str] | None = None, 
+        timeout_ms: int | None = None,
+    ) -> GetNoticeResponse:
+        """
+        Reads a channel notice. Requires current room membership, including in
+        archived rooms. A room without a notice returns an empty body.
+        """
+        return await self.execute_unary(
+            request=request,
+            method=MethodInfo(
+                name="GetNotice",
+                service_name="chatto.api.v1.RoomService",
+                input=GetNoticeRequest,
+                output=GetNoticeResponse,
+                idempotency_level=IdempotencyLevel.UNKNOWN,
+            ),
+            headers=headers,
+            timeout_ms=timeout_ms,
+        )
+
+    async def publish_notice(
+        self,
+        request: PublishNoticeRequest,
+        *,
+        headers: Headers | Mapping[str, str] | None = None, 
+        timeout_ms: int | None = None,
+    ) -> PublishNoticeResponse:
+        """
+        Publishes, corrects, or explicitly republishes a notice. Requires current
+        membership and room.manage-notice. Archived rooms reject writes. A stale
+        expected_version returns ABORTED; preserve the draft and reload before retry.
+        """
+        return await self.execute_unary(
+            request=request,
+            method=MethodInfo(
+                name="PublishNotice",
+                service_name="chatto.api.v1.RoomService",
+                input=PublishNoticeRequest,
+                output=PublishNoticeResponse,
+                idempotency_level=IdempotencyLevel.UNKNOWN,
+            ),
+            headers=headers,
+            timeout_ms=timeout_ms,
+        )
+
+    async def clear_notice(
+        self,
+        request: ClearNoticeRequest,
+        *,
+        headers: Headers | Mapping[str, str] | None = None, 
+        timeout_ms: int | None = None,
+    ) -> ClearNoticeResponse:
+        """
+        Clears a notice under the same access and version rules as PublishNotice.
+        """
+        return await self.execute_unary(
+            request=request,
+            method=MethodInfo(
+                name="ClearNotice",
+                service_name="chatto.api.v1.RoomService",
+                input=ClearNoticeRequest,
+                output=ClearNoticeResponse,
+                idempotency_level=IdempotencyLevel.UNKNOWN,
+            ),
+            headers=headers,
+            timeout_ms=timeout_ms,
+        )
+
     async def get_room_read_state(
         self,
         request: GetRoomReadStateRequest,
@@ -887,7 +1011,8 @@ class RoomServiceClient(ConnectClient):
         Adds an account as an explicit channel-room member. room.manage for this
         room or user.manage-accounts overrides the target's missing room.join.
         Bot owners and bot.manage holders may also add bots, but without either
-        override the bot needs effective room.join, bounded by its owner's authority.
+        override the acting human needs effective room.join. The bot's own
+        room.join is required only when the bot joins itself through JoinRoom.
         Preserves permission grants. Suspensions, archived, universal, and DM rooms prevent adding.
         """
         return await self.execute_unary(
@@ -1223,6 +1348,27 @@ class RoomServiceSync(Protocol):
     should still be preferred when an operation is not naturally room-scoped or
     when the resource needs an independent CRUD/batch surface.
     """
+    def get_notice(self, request: GetNoticeRequest, ctx: RequestContext[GetNoticeRequest, GetNoticeResponse], /) -> GetNoticeResponse:
+        """
+        Reads a channel notice. Requires current room membership, including in
+        archived rooms. A room without a notice returns an empty body.
+        """
+        raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
+
+    def publish_notice(self, request: PublishNoticeRequest, ctx: RequestContext[PublishNoticeRequest, PublishNoticeResponse], /) -> PublishNoticeResponse:
+        """
+        Publishes, corrects, or explicitly republishes a notice. Requires current
+        membership and room.manage-notice. Archived rooms reject writes. A stale
+        expected_version returns ABORTED; preserve the draft and reload before retry.
+        """
+        raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
+
+    def clear_notice(self, request: ClearNoticeRequest, ctx: RequestContext[ClearNoticeRequest, ClearNoticeResponse], /) -> ClearNoticeResponse:
+        """
+        Clears a notice under the same access and version rules as PublishNotice.
+        """
+        raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
+
     def get_room_read_state(self, request: GetRoomReadStateRequest, ctx: RequestContext[GetRoomReadStateRequest, GetRoomReadStateResponse], /) -> GetRoomReadStateResponse:
         """
         Reads the current viewer's stored marker without changing it. Requires the
@@ -1327,7 +1473,8 @@ class RoomServiceSync(Protocol):
         Adds an account as an explicit channel-room member. room.manage for this
         room or user.manage-accounts overrides the target's missing room.join.
         Bot owners and bot.manage holders may also add bots, but without either
-        override the bot needs effective room.join, bounded by its owner's authority.
+        override the acting human needs effective room.join. The bot's own
+        room.join is required only when the bot joins itself through JoinRoom.
         Preserves permission grants. Suspensions, archived, universal, and DM rooms prevent adding.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
@@ -1454,6 +1601,36 @@ class RoomServiceWSGIApplication(ConnectWSGIApplication):
     ) -> None:
         super().__init__(
             endpoints={
+                "/chatto.api.v1.RoomService/GetNotice": EndpointSync.unary(
+                    method=MethodInfo(
+                        name="GetNotice",
+                        service_name="chatto.api.v1.RoomService",
+                        input=GetNoticeRequest,
+                        output=GetNoticeResponse,
+                        idempotency_level=IdempotencyLevel.UNKNOWN,
+                    ),
+                    function=service.get_notice,
+                ),
+                "/chatto.api.v1.RoomService/PublishNotice": EndpointSync.unary(
+                    method=MethodInfo(
+                        name="PublishNotice",
+                        service_name="chatto.api.v1.RoomService",
+                        input=PublishNoticeRequest,
+                        output=PublishNoticeResponse,
+                        idempotency_level=IdempotencyLevel.UNKNOWN,
+                    ),
+                    function=service.publish_notice,
+                ),
+                "/chatto.api.v1.RoomService/ClearNotice": EndpointSync.unary(
+                    method=MethodInfo(
+                        name="ClearNotice",
+                        service_name="chatto.api.v1.RoomService",
+                        input=ClearNoticeRequest,
+                        output=ClearNoticeResponse,
+                        idempotency_level=IdempotencyLevel.UNKNOWN,
+                    ),
+                    function=service.clear_notice,
+                ),
                 "/chatto.api.v1.RoomService/GetRoomReadState": EndpointSync.unary(
                     method=MethodInfo(
                         name="GetRoomReadState",
@@ -1737,6 +1914,75 @@ class RoomServiceClientSync(ConnectClientSync):
     should still be preferred when an operation is not naturally room-scoped or
     when the resource needs an independent CRUD/batch surface.
     """
+    def get_notice(
+        self,
+        request: GetNoticeRequest,
+        *,
+        headers: Headers | Mapping[str, str] | None = None, 
+        timeout_ms: int | None = None,
+    ) -> GetNoticeResponse:
+        """
+        Reads a channel notice. Requires current room membership, including in
+        archived rooms. A room without a notice returns an empty body.
+        """
+        return self.execute_unary(
+            request=request,
+            method=MethodInfo(
+                name="GetNotice",
+                service_name="chatto.api.v1.RoomService",
+                input=GetNoticeRequest,
+                output=GetNoticeResponse,
+                idempotency_level=IdempotencyLevel.UNKNOWN,
+            ),
+            headers=headers,
+            timeout_ms=timeout_ms,
+        )
+    def publish_notice(
+        self,
+        request: PublishNoticeRequest,
+        *,
+        headers: Headers | Mapping[str, str] | None = None, 
+        timeout_ms: int | None = None,
+    ) -> PublishNoticeResponse:
+        """
+        Publishes, corrects, or explicitly republishes a notice. Requires current
+        membership and room.manage-notice. Archived rooms reject writes. A stale
+        expected_version returns ABORTED; preserve the draft and reload before retry.
+        """
+        return self.execute_unary(
+            request=request,
+            method=MethodInfo(
+                name="PublishNotice",
+                service_name="chatto.api.v1.RoomService",
+                input=PublishNoticeRequest,
+                output=PublishNoticeResponse,
+                idempotency_level=IdempotencyLevel.UNKNOWN,
+            ),
+            headers=headers,
+            timeout_ms=timeout_ms,
+        )
+    def clear_notice(
+        self,
+        request: ClearNoticeRequest,
+        *,
+        headers: Headers | Mapping[str, str] | None = None, 
+        timeout_ms: int | None = None,
+    ) -> ClearNoticeResponse:
+        """
+        Clears a notice under the same access and version rules as PublishNotice.
+        """
+        return self.execute_unary(
+            request=request,
+            method=MethodInfo(
+                name="ClearNotice",
+                service_name="chatto.api.v1.RoomService",
+                input=ClearNoticeRequest,
+                output=ClearNoticeResponse,
+                idempotency_level=IdempotencyLevel.UNKNOWN,
+            ),
+            headers=headers,
+            timeout_ms=timeout_ms,
+        )
     def get_room_read_state(
         self,
         request: GetRoomReadStateRequest,
@@ -2055,7 +2301,8 @@ class RoomServiceClientSync(ConnectClientSync):
         Adds an account as an explicit channel-room member. room.manage for this
         room or user.manage-accounts overrides the target's missing room.join.
         Bot owners and bot.manage holders may also add bots, but without either
-        override the bot needs effective room.join, bounded by its owner's authority.
+        override the acting human needs effective room.join. The bot's own
+        room.join is required only when the bot joins itself through JoinRoom.
         Preserves permission grants. Suspensions, archived, universal, and DM rooms prevent adding.
         """
         return self.execute_unary(

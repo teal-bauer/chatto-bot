@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from ...api.v1.external_identities_pb import LinkedExternalIdentity
 
 
-_PendingExternalIdentityFields: TypeAlias = Literal["kind", "provider_id", "provider_type", "provider_label", "verified_email", "login_hint", "display_name_hint", "bound_user_id", "redirect_path"]
+_PendingExternalIdentityFields: TypeAlias = Literal["kind", "provider_id", "provider_type", "provider_label", "verified_email", "login_hint", "display_name_hint", "bound_user_id", "redirect_path", "choose_username", "invitation_required"]
 
 class PendingExternalIdentity(Message[_PendingExternalIdentityFields]):
     """
@@ -86,9 +86,22 @@ class PendingExternalIdentity(Message[_PendingExternalIdentityFields]):
             ```proto
             string redirect_path = 9;
             ```
+        choose_username:
+            Whether the user can choose a username. When externally managed, the server
+            assigns it and ignores client input. The login hint is not a reservation.
+
+            ```proto
+            optional chatto.auth.v1.UsernameChoiceAvailability choose_username = 10;
+            ```
+        invitation_required:
+            A create flow must first supply an invitation code. Existing-account sign-in is unaffected.
+
+            ```proto
+            bool invitation_required = 11;
+            ```
     """
 
-    __slots__ = ("kind", "provider_id", "provider_type", "provider_label", "verified_email", "login_hint", "display_name_hint", "bound_user_id", "redirect_path")
+    __slots__ = ("kind", "provider_id", "provider_type", "provider_label", "verified_email", "login_hint", "display_name_hint", "bound_user_id", "redirect_path", "choose_username", "invitation_required")
 
     if TYPE_CHECKING:
 
@@ -104,6 +117,8 @@ class PendingExternalIdentity(Message[_PendingExternalIdentityFields]):
             display_name_hint: str = "",
             bound_user_id: str = "",
             redirect_path: str = "",
+            choose_username: UsernameChoiceAvailability | None = None,
+            invitation_required: bool = False,
         ) -> None:
             pass
 
@@ -116,6 +131,8 @@ class PendingExternalIdentity(Message[_PendingExternalIdentityFields]):
         display_name_hint: str
         bound_user_id: str
         redirect_path: str
+        choose_username: UsernameChoiceAvailability
+        invitation_required: bool
 
 _GetPendingExternalIdentityRequestFields: TypeAlias = Literal["token"]
 
@@ -181,7 +198,7 @@ class GetPendingExternalIdentityResponse(Message[_GetPendingExternalIdentityResp
 
         pending: PendingExternalIdentity | None
 
-_CreateExternalIdentityAccountRequestFields: TypeAlias = Literal["token", "login", "display_name"]
+_CreateExternalIdentityAccountRequestFields: TypeAlias = Literal["token", "login", "display_name", "invitation_code"]
 
 class CreateExternalIdentityAccountRequest(Message[_CreateExternalIdentityAccountRequestFields]):
     """
@@ -199,21 +216,31 @@ class CreateExternalIdentityAccountRequest(Message[_CreateExternalIdentityAccoun
             string token = 1;
             ```
         login:
-            Desired username.
+            Desired username. Ignored when choose_username is externally managed;
+            the server assigns a name from the verified provider claim in that case.
+            Otherwise, it must contain 2 to 32 characters and use a valid username format.
 
             ```proto
             string login = 2;
             ```
         display_name:
             Desired display name. When omitted, the server uses a valid provider hint
-            and otherwise falls back to the requested username.
+            and otherwise falls back to the assigned username.
 
             ```proto
             string display_name = 3;
             ```
+        invitation_code:
+            Required on invite-only servers when the flow has no valid invitation.
+            A supplied code replaces the flow's invitation for this attempt; an invalid
+            code fails without fallback. Consumed only when account creation succeeds.
+
+            ```proto
+            string invitation_code = 4;
+            ```
     """
 
-    __slots__ = ("token", "login", "display_name")
+    __slots__ = ("token", "login", "display_name", "invitation_code")
 
     if TYPE_CHECKING:
 
@@ -223,12 +250,14 @@ class CreateExternalIdentityAccountRequest(Message[_CreateExternalIdentityAccoun
             token: str = "",
             login: str = "",
             display_name: str = "",
+            invitation_code: str = "",
         ) -> None:
             pass
 
         token: str
         login: str
         display_name: str
+        invitation_code: str
 
 _CreateExternalIdentityAccountResponseFields: TypeAlias = Literal["user_id", "login", "token", "refresh_token", "expires_in", "refresh_token_expires_in"]
 
@@ -452,9 +481,43 @@ class ExternalIdentityFlowKind(Enum):
     CREATE_ACCOUNT = 1
     LINK_ACCOUNT = 2
 
+class UsernameChoiceAvailability(Enum):
+    """
+    State of choosing a username during account creation. Only ALLOWED enables
+    choice; creation still checks policy and input. Unknown states remain disabled.
+
+    ```proto
+    enum chatto.auth.v1.UsernameChoiceAvailability
+    ```
+
+    Attributes:
+        UNSPECIFIED:
+            No decision is supplied. This does not grant permission.
+
+            ```proto
+            USERNAME_CHOICE_AVAILABILITY_UNSPECIFIED = 0
+            ```
+        ALLOWED:
+            The user can choose a username, subject to validation and uniqueness.
+
+            ```proto
+            USERNAME_CHOICE_AVAILABILITY_ALLOWED = 1
+            ```
+        PROVIDER_MANAGED:
+            The provider supplies the username; the server resolves collisions.
+
+            ```proto
+            USERNAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED = 2
+            ```
+    """
+
+    UNSPECIFIED = 0
+    ALLOWED = 1
+    PROVIDER_MANAGED = 2
+
 
 _DESC = file_desc(
-    b'\n+chatto/auth/v1/external_identity_auth.proto\x12\x0echatto.auth.v1\x1a\x1bbuf/validate/validate.proto\x1a\'chatto/api/v1/external_identities.proto"\xff\x02\n\x17PendingExternalIdentity\x12<\n\x04kind\x18\x01 \x01(\x0e2(.chatto.auth.v1.ExternalIdentityFlowKindR\x04kind\x12\x1f\n\x0bprovider_id\x18\x02 \x01(\tR\nproviderId\x12#\n\rprovider_type\x18\x03 \x01(\tR\x0cproviderType\x12%\n\x0eprovider_label\x18\x04 \x01(\tR\rproviderLabel\x12%\n\x0everified_email\x18\x05 \x01(\tR\rverifiedEmail\x12\x1d\n\nlogin_hint\x18\x06 \x01(\tR\tloginHint\x12*\n\x11display_name_hint\x18\x07 \x01(\tR\x0fdisplayNameHint\x12"\n\rbound_user_id\x18\x08 \x01(\tR\x0bboundUserId\x12#\n\rredirect_path\x18\t \x01(\tR\x0credirectPath"B\n!GetPendingExternalIdentityRequest\x12\x1d\n\x05token\x18\x01 \x01(\tR\x05tokenB\x07\xbaH\x04r\x02\x10\x01"g\n"GetPendingExternalIdentityResponse\x12A\n\x07pending\x18\x01 \x01(\x0b2\'.chatto.auth.v1.PendingExternalIdentityR\x07pending"\x92\x01\n$CreateExternalIdentityAccountRequest\x12\x1d\n\x05token\x18\x01 \x01(\tR\x05tokenB\x07\xbaH\x04r\x02\x10\x01\x12\x1f\n\x05login\x18\x02 \x01(\tR\x05loginB\t\xbaH\x06r\x04\x10\x02\x18 \x12*\n\x0cdisplay_name\x18\x03 \x01(\tR\x0bdisplayNameB\x07\xbaH\x04r\x02\x18 "\xe9\x01\n%CreateExternalIdentityAccountResponse\x12\x17\n\x07user_id\x18\x01 \x01(\tR\x06userId\x12\x14\n\x05login\x18\x02 \x01(\tR\x05login\x12\x14\n\x05token\x18\x03 \x01(\tR\x05token\x12#\n\rrefresh_token\x18\x04 \x01(\tR\x0crefreshToken\x12\x1d\n\nexpires_in\x18\x05 \x01(\x03R\texpiresIn\x127\n\x18refresh_token_expires_in\x18\x06 \x01(\x03R\x15refreshTokenExpiresIn"B\n!CancelExternalIdentityFlowRequest\x12\x1d\n\x05token\x18\x01 \x01(\tR\x05tokenB\x07\xbaH\x04r\x02\x10\x01"5\n"CancelExternalIdentityFlowResponseJ\x04\x08\x01\x10\x02R\tcancelled"C\n"ConfirmExternalIdentityLinkRequest\x12\x1d\n\x05token\x18\x01 \x01(\tR\x05tokenB\x07\xbaH\x04r\x02\x10\x01"u\n#ConfirmExternalIdentityLinkResponse\x12N\n\x0flinked_identity\x18\x01 \x01(\x0b2%.chatto.api.v1.LinkedExternalIdentityR\x0elinkedIdentity*\xa5\x01\n\x18ExternalIdentityFlowKind\x12+\n\'EXTERNAL_IDENTITY_FLOW_KIND_UNSPECIFIED\x10\x00\x12.\n*EXTERNAL_IDENTITY_FLOW_KIND_CREATE_ACCOUNT\x10\x01\x12,\n(EXTERNAL_IDENTITY_FLOW_KIND_LINK_ACCOUNT\x10\x022\xc1\x04\n\x1bExternalIdentityAuthService\x12\x83\x01\n\x1aGetPendingExternalIdentity\x121.chatto.auth.v1.GetPendingExternalIdentityRequest\x1a2.chatto.auth.v1.GetPendingExternalIdentityResponse\x12\x8c\x01\n\x1dCreateExternalIdentityAccount\x124.chatto.auth.v1.CreateExternalIdentityAccountRequest\x1a5.chatto.auth.v1.CreateExternalIdentityAccountResponse\x12\x86\x01\n\x1bConfirmExternalIdentityLink\x122.chatto.auth.v1.ConfirmExternalIdentityLinkRequest\x1a3.chatto.auth.v1.ConfirmExternalIdentityLinkResponse\x12\x83\x01\n\x1aCancelExternalIdentityFlow\x121.chatto.auth.v1.CancelExternalIdentityFlowRequest\x1a2.chatto.auth.v1.CancelExternalIdentityFlowResponseB\x89\x01\n\x12com.chatto.auth.v1B\x19ExternalIdentityAuthProtoP\x01\xa2\x02\x03CAX\xaa\x02\x0eChatto.Auth.V1\xca\x02\x0eChatto\\Auth\\V1\xe2\x02\x1aChatto\\Auth\\V1\\GPBMetadata\xea\x02\x10Chatto::Auth::V1b\x06proto3',
+    b'\n+chatto/auth/v1/external_identity_auth.proto\x12\x0echatto.auth.v1\x1a\x1bbuf/validate/validate.proto\x1a\'chatto/api/v1/external_identities.proto"\x9e\x04\n\x17PendingExternalIdentity\x12<\n\x04kind\x18\x01 \x01(\x0e2(.chatto.auth.v1.ExternalIdentityFlowKindR\x04kind\x12\x1f\n\x0bprovider_id\x18\x02 \x01(\tR\nproviderId\x12#\n\rprovider_type\x18\x03 \x01(\tR\x0cproviderType\x12%\n\x0eprovider_label\x18\x04 \x01(\tR\rproviderLabel\x12%\n\x0everified_email\x18\x05 \x01(\tR\rverifiedEmail\x12\x1d\n\nlogin_hint\x18\x06 \x01(\tR\tloginHint\x12*\n\x11display_name_hint\x18\x07 \x01(\tR\x0fdisplayNameHint\x12"\n\rbound_user_id\x18\x08 \x01(\tR\x0bboundUserId\x12#\n\rredirect_path\x18\t \x01(\tR\x0credirectPath\x12X\n\x0fchoose_username\x18\n \x01(\x0e2*.chatto.auth.v1.UsernameChoiceAvailabilityH\x00R\x0echooseUsername\x88\x01\x01\x12/\n\x13invitation_required\x18\x0b \x01(\x08R\x12invitationRequiredB\x12\n\x10_choose_username"B\n!GetPendingExternalIdentityRequest\x12\x1d\n\x05token\x18\x01 \x01(\tR\x05tokenB\x07\xbaH\x04r\x02\x10\x01"g\n"GetPendingExternalIdentityResponse\x12A\n\x07pending\x18\x01 \x01(\x0b2\'.chatto.auth.v1.PendingExternalIdentityR\x07pending"\xba\x01\n$CreateExternalIdentityAccountRequest\x12\x1d\n\x05token\x18\x01 \x01(\tR\x05tokenB\x07\xbaH\x04r\x02\x10\x01\x12\x14\n\x05login\x18\x02 \x01(\tR\x05login\x12*\n\x0cdisplay_name\x18\x03 \x01(\tR\x0bdisplayNameB\x07\xbaH\x04r\x02\x18 \x121\n\x0finvitation_code\x18\x04 \x01(\tR\x0einvitationCodeB\x08\xbaH\x05r\x03\x18\x80\x01"\xe9\x01\n%CreateExternalIdentityAccountResponse\x12\x17\n\x07user_id\x18\x01 \x01(\tR\x06userId\x12\x14\n\x05login\x18\x02 \x01(\tR\x05login\x12\x14\n\x05token\x18\x03 \x01(\tR\x05token\x12#\n\rrefresh_token\x18\x04 \x01(\tR\x0crefreshToken\x12\x1d\n\nexpires_in\x18\x05 \x01(\x03R\texpiresIn\x127\n\x18refresh_token_expires_in\x18\x06 \x01(\x03R\x15refreshTokenExpiresIn"B\n!CancelExternalIdentityFlowRequest\x12\x1d\n\x05token\x18\x01 \x01(\tR\x05tokenB\x07\xbaH\x04r\x02\x10\x01"5\n"CancelExternalIdentityFlowResponseJ\x04\x08\x01\x10\x02R\tcancelled"C\n"ConfirmExternalIdentityLinkRequest\x12\x1d\n\x05token\x18\x01 \x01(\tR\x05tokenB\x07\xbaH\x04r\x02\x10\x01"u\n#ConfirmExternalIdentityLinkResponse\x12N\n\x0flinked_identity\x18\x01 \x01(\x0b2%.chatto.api.v1.LinkedExternalIdentityR\x0elinkedIdentity*\xa5\x01\n\x18ExternalIdentityFlowKind\x12+\n\'EXTERNAL_IDENTITY_FLOW_KIND_UNSPECIFIED\x10\x00\x12.\n*EXTERNAL_IDENTITY_FLOW_KIND_CREATE_ACCOUNT\x10\x01\x12,\n(EXTERNAL_IDENTITY_FLOW_KIND_LINK_ACCOUNT\x10\x02*\xa7\x01\n\x1aUsernameChoiceAvailability\x12,\n(USERNAME_CHOICE_AVAILABILITY_UNSPECIFIED\x10\x00\x12(\n$USERNAME_CHOICE_AVAILABILITY_ALLOWED\x10\x01\x121\n-USERNAME_CHOICE_AVAILABILITY_PROVIDER_MANAGED\x10\x022\xc1\x04\n\x1bExternalIdentityAuthService\x12\x83\x01\n\x1aGetPendingExternalIdentity\x121.chatto.auth.v1.GetPendingExternalIdentityRequest\x1a2.chatto.auth.v1.GetPendingExternalIdentityResponse\x12\x8c\x01\n\x1dCreateExternalIdentityAccount\x124.chatto.auth.v1.CreateExternalIdentityAccountRequest\x1a5.chatto.auth.v1.CreateExternalIdentityAccountResponse\x12\x86\x01\n\x1bConfirmExternalIdentityLink\x122.chatto.auth.v1.ConfirmExternalIdentityLinkRequest\x1a3.chatto.auth.v1.ConfirmExternalIdentityLinkResponse\x12\x83\x01\n\x1aCancelExternalIdentityFlow\x121.chatto.auth.v1.CancelExternalIdentityFlowRequest\x1a2.chatto.auth.v1.CancelExternalIdentityFlowResponseB\x89\x01\n\x12com.chatto.auth.v1B\x19ExternalIdentityAuthProtoP\x01\xa2\x02\x03CAX\xaa\x02\x0eChatto.Auth.V1\xca\x02\x0eChatto\\Auth\\V1\xe2\x02\x1aChatto\\Auth\\V1\\GPBMetadata\xea\x02\x10Chatto::Auth::V1b\x06proto3',
     [
         validate_pb.desc(),
         external_identities_pb.desc(),
@@ -470,6 +533,7 @@ _DESC = file_desc(
         "ConfirmExternalIdentityLinkRequest": ConfirmExternalIdentityLinkRequest,
         "ConfirmExternalIdentityLinkResponse": ConfirmExternalIdentityLinkResponse,
         "ExternalIdentityFlowKind": ExternalIdentityFlowKind,
+        "UsernameChoiceAvailability": UsernameChoiceAvailability,
     },
 )
 

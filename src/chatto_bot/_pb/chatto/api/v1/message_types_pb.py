@@ -314,12 +314,14 @@ class MessageAttachment(Message_[_MessageAttachmentFields]):
             ```
         thumbnail_asset_url:
             Signed URL for a thumbnail image, when available.
+            GIFs routed to video processing use the generated video thumbnail. The URL
+            is absent when that thumbnail is unavailable.
 
             ```proto
             optional chatto.api.v1.MessageAssetUrl thumbnail_asset_url = 7;
             ```
         video_processing:
-            Video-specific processing metadata, when this attachment is a video.
+            Video processing metadata for videos and animated GIFs.
 
             ```proto
             optional chatto.api.v1.MessageVideoProcessing video_processing = 8;
@@ -501,15 +503,14 @@ class ThreadSummary(Message_[_ThreadSummaryFields]):
             optional google.protobuf.Timestamp last_reply_at = 3;
             ```
         participant_preview_user_ids:
-            Preview of up to five user IDs that have participated in this message's
-            thread.
+            Preview of up to twelve distinct thread authors, excluding erased users.
+            The root author appears first, followed by current reply authors.
 
             ```proto
             repeated string participant_preview_user_ids = 4;
             ```
         participant_count:
-            Total number of distinct users that have participated in this message's
-            thread.
+            Total number of distinct root and current reply authors, excluding erased users.
 
             ```proto
             int32 participant_count = 5;

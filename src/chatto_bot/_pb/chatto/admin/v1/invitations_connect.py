@@ -16,7 +16,7 @@ from connectrpc.server import ConnectASGIApplication, ConnectWSGIApplication, DE
 from protobuf import DescService
 
 from . import invitations_pb
-from .invitations_pb import CreateInviteLinkRequest, CreateInviteLinkResponse, GetInviteLinkRequest, GetInviteLinkResponse, ListInviteLinksRequest, ListInviteLinksResponse, RevokeInviteLinkRequest, RevokeInviteLinkResponse
+from .invitations_pb import CreateInvitationCodeRequest, CreateInvitationCodeResponse, GetInvitationCodeRequest, GetInvitationCodeResponse, ListInvitationCodesRequest, ListInvitationCodesResponse, RevokeInvitationCodeRequest, RevokeInvitationCodeResponse
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Iterable, Mapping
@@ -27,43 +27,48 @@ if TYPE_CHECKING:
     from connectrpc.request import Headers, RequestContext
 
 
-class AdminInviteLinkService(Protocol):
+class AdminInvitationCodeService(Protocol):
     """
-    Manages the invite links used for invite-only account admission.
+    Issues and manages registration codes. user.invite permits access to own codes.
+    Effective user.manage-invites permits access to all codes and requires
+    privileged mode for human sessions.
+    External systems can issue codes with an authorized API credential.
     """
-    async def list_invite_links(self, request: ListInviteLinksRequest, ctx: RequestContext[ListInviteLinksRequest, ListInviteLinksResponse], /) -> ListInviteLinksResponse:
+    async def list_invitation_codes(self, request: ListInvitationCodesRequest, ctx: RequestContext[ListInvitationCodesRequest, ListInvitationCodesResponse], /) -> ListInvitationCodesResponse:
         """
-        Lists invite links. Requires user.invite.
-        """
-        raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
-
-    async def get_invite_link(self, request: GetInviteLinkRequest, ctx: RequestContext[GetInviteLinkRequest, GetInviteLinkResponse], /) -> GetInviteLinkResponse:
-        """
-        Gets one invite link. Returns NOT_FOUND when it does not exist. Requires user.invite.
+        Lists visible current and historical codes. Pagination and totals include only visible codes.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
-    async def create_invite_link(self, request: CreateInviteLinkRequest, ctx: RequestContext[CreateInviteLinkRequest, CreateInviteLinkResponse], /) -> CreateInviteLinkResponse:
+    async def get_invitation_code(self, request: GetInvitationCodeRequest, ctx: RequestContext[GetInvitationCodeRequest, GetInvitationCodeResponse], /) -> GetInvitationCodeResponse:
         """
-        Creates an invite link. Requires user.invite.
+        Reads a code by ID. Returns NOT_FOUND for an unknown or inaccessible ID.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
-    async def revoke_invite_link(self, request: RevokeInviteLinkRequest, ctx: RequestContext[RevokeInviteLinkRequest, RevokeInviteLinkResponse], /) -> RevokeInviteLinkResponse:
+    async def create_invitation_code(self, request: CreateInvitationCodeRequest, ctx: RequestContext[CreateInvitationCodeRequest, CreateInvitationCodeResponse], /) -> CreateInvitationCodeResponse:
         """
-        Permanently revokes an invite link while retaining its audit history. Requires user.invite.
+        Creates a code that expires seven days after creation for every caller.
+        Not idempotent: retrying creates another code.
+        """
+        raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
+
+    async def revoke_invitation_code(self, request: RevokeInvitationCodeRequest, ctx: RequestContext[RevokeInvitationCodeRequest, RevokeInvitationCodeResponse], /) -> RevokeInvitationCodeResponse:
+        """
+        Revokes a code without deleting its history. Repeating revocation is safe.
+        Returns NOT_FOUND for an unknown or inaccessible ID.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
     @classmethod
     def desc(cls) -> DescService:
         """Returns the descriptor for this service."""
-        return next(s for s in invitations_pb.desc().services if s.type_name == 'chatto.admin.v1.AdminInviteLinkService')
+        return next(s for s in invitations_pb.desc().services if s.type_name == 'chatto.admin.v1.AdminInvitationCodeService')
 
-class AdminInviteLinkServiceASGIApplication(ConnectASGIApplication[AdminInviteLinkService]):
+class AdminInvitationCodeServiceASGIApplication(ConnectASGIApplication[AdminInvitationCodeService]):
     def __init__(
         self,
-        service: AdminInviteLinkService | AsyncGenerator[AdminInviteLinkService],
+        service: AdminInvitationCodeService | AsyncGenerator[AdminInvitationCodeService],
         *,
         interceptors: Iterable[Interceptor] = (),
         read_max_bytes: int | None = DEFAULT_READ_MAX_BYTES,
@@ -73,45 +78,45 @@ class AdminInviteLinkServiceASGIApplication(ConnectASGIApplication[AdminInviteLi
         super().__init__(
             service=service,
             endpoints=lambda svc: {
-                "/chatto.admin.v1.AdminInviteLinkService/ListInviteLinks": Endpoint.unary(
+                "/chatto.admin.v1.AdminInvitationCodeService/ListInvitationCodes": Endpoint.unary(
                     method=MethodInfo(
-                        name="ListInviteLinks",
-                        service_name="chatto.admin.v1.AdminInviteLinkService",
-                        input=ListInviteLinksRequest,
-                        output=ListInviteLinksResponse,
+                        name="ListInvitationCodes",
+                        service_name="chatto.admin.v1.AdminInvitationCodeService",
+                        input=ListInvitationCodesRequest,
+                        output=ListInvitationCodesResponse,
                         idempotency_level=IdempotencyLevel.UNKNOWN,
                     ),
-                    function=svc.list_invite_links,
+                    function=svc.list_invitation_codes,
                 ),
-                "/chatto.admin.v1.AdminInviteLinkService/GetInviteLink": Endpoint.unary(
+                "/chatto.admin.v1.AdminInvitationCodeService/GetInvitationCode": Endpoint.unary(
                     method=MethodInfo(
-                        name="GetInviteLink",
-                        service_name="chatto.admin.v1.AdminInviteLinkService",
-                        input=GetInviteLinkRequest,
-                        output=GetInviteLinkResponse,
+                        name="GetInvitationCode",
+                        service_name="chatto.admin.v1.AdminInvitationCodeService",
+                        input=GetInvitationCodeRequest,
+                        output=GetInvitationCodeResponse,
                         idempotency_level=IdempotencyLevel.UNKNOWN,
                     ),
-                    function=svc.get_invite_link,
+                    function=svc.get_invitation_code,
                 ),
-                "/chatto.admin.v1.AdminInviteLinkService/CreateInviteLink": Endpoint.unary(
+                "/chatto.admin.v1.AdminInvitationCodeService/CreateInvitationCode": Endpoint.unary(
                     method=MethodInfo(
-                        name="CreateInviteLink",
-                        service_name="chatto.admin.v1.AdminInviteLinkService",
-                        input=CreateInviteLinkRequest,
-                        output=CreateInviteLinkResponse,
+                        name="CreateInvitationCode",
+                        service_name="chatto.admin.v1.AdminInvitationCodeService",
+                        input=CreateInvitationCodeRequest,
+                        output=CreateInvitationCodeResponse,
                         idempotency_level=IdempotencyLevel.UNKNOWN,
                     ),
-                    function=svc.create_invite_link,
+                    function=svc.create_invitation_code,
                 ),
-                "/chatto.admin.v1.AdminInviteLinkService/RevokeInviteLink": Endpoint.unary(
+                "/chatto.admin.v1.AdminInvitationCodeService/RevokeInvitationCode": Endpoint.unary(
                     method=MethodInfo(
-                        name="RevokeInviteLink",
-                        service_name="chatto.admin.v1.AdminInviteLinkService",
-                        input=RevokeInviteLinkRequest,
-                        output=RevokeInviteLinkResponse,
+                        name="RevokeInvitationCode",
+                        service_name="chatto.admin.v1.AdminInvitationCodeService",
+                        input=RevokeInvitationCodeRequest,
+                        output=RevokeInvitationCodeResponse,
                         idempotency_level=IdempotencyLevel.UNKNOWN,
                     ),
-                    function=svc.revoke_invite_link,
+                    function=svc.revoke_invitation_code,
                 ),
             },
             interceptors=interceptors,
@@ -123,142 +128,152 @@ class AdminInviteLinkServiceASGIApplication(ConnectASGIApplication[AdminInviteLi
     @property
     def path(self) -> str:
         """Returns the URL path to mount the application to when serving multiple applications."""
-        return "/chatto.admin.v1.AdminInviteLinkService"
+        return "/chatto.admin.v1.AdminInvitationCodeService"
 
 
-class AdminInviteLinkServiceClient(ConnectClient):
+class AdminInvitationCodeServiceClient(ConnectClient):
     """
-    Manages the invite links used for invite-only account admission.
+    Issues and manages registration codes. user.invite permits access to own codes.
+    Effective user.manage-invites permits access to all codes and requires
+    privileged mode for human sessions.
+    External systems can issue codes with an authorized API credential.
     """
-    async def list_invite_links(
+    async def list_invitation_codes(
         self,
-        request: ListInviteLinksRequest,
+        request: ListInvitationCodesRequest,
         *,
         headers: Headers | Mapping[str, str] | None = None, 
         timeout_ms: int | None = None,
-    ) -> ListInviteLinksResponse:
+    ) -> ListInvitationCodesResponse:
         """
-        Lists invite links. Requires user.invite.
+        Lists visible current and historical codes. Pagination and totals include only visible codes.
         """
         return await self.execute_unary(
             request=request,
             method=MethodInfo(
-                name="ListInviteLinks",
-                service_name="chatto.admin.v1.AdminInviteLinkService",
-                input=ListInviteLinksRequest,
-                output=ListInviteLinksResponse,
+                name="ListInvitationCodes",
+                service_name="chatto.admin.v1.AdminInvitationCodeService",
+                input=ListInvitationCodesRequest,
+                output=ListInvitationCodesResponse,
                 idempotency_level=IdempotencyLevel.UNKNOWN,
             ),
             headers=headers,
             timeout_ms=timeout_ms,
         )
 
-    async def get_invite_link(
+    async def get_invitation_code(
         self,
-        request: GetInviteLinkRequest,
+        request: GetInvitationCodeRequest,
         *,
         headers: Headers | Mapping[str, str] | None = None, 
         timeout_ms: int | None = None,
-    ) -> GetInviteLinkResponse:
+    ) -> GetInvitationCodeResponse:
         """
-        Gets one invite link. Returns NOT_FOUND when it does not exist. Requires user.invite.
+        Reads a code by ID. Returns NOT_FOUND for an unknown or inaccessible ID.
         """
         return await self.execute_unary(
             request=request,
             method=MethodInfo(
-                name="GetInviteLink",
-                service_name="chatto.admin.v1.AdminInviteLinkService",
-                input=GetInviteLinkRequest,
-                output=GetInviteLinkResponse,
+                name="GetInvitationCode",
+                service_name="chatto.admin.v1.AdminInvitationCodeService",
+                input=GetInvitationCodeRequest,
+                output=GetInvitationCodeResponse,
                 idempotency_level=IdempotencyLevel.UNKNOWN,
             ),
             headers=headers,
             timeout_ms=timeout_ms,
         )
 
-    async def create_invite_link(
+    async def create_invitation_code(
         self,
-        request: CreateInviteLinkRequest,
+        request: CreateInvitationCodeRequest,
         *,
         headers: Headers | Mapping[str, str] | None = None, 
         timeout_ms: int | None = None,
-    ) -> CreateInviteLinkResponse:
+    ) -> CreateInvitationCodeResponse:
         """
-        Creates an invite link. Requires user.invite.
+        Creates a code that expires seven days after creation for every caller.
+        Not idempotent: retrying creates another code.
         """
         return await self.execute_unary(
             request=request,
             method=MethodInfo(
-                name="CreateInviteLink",
-                service_name="chatto.admin.v1.AdminInviteLinkService",
-                input=CreateInviteLinkRequest,
-                output=CreateInviteLinkResponse,
+                name="CreateInvitationCode",
+                service_name="chatto.admin.v1.AdminInvitationCodeService",
+                input=CreateInvitationCodeRequest,
+                output=CreateInvitationCodeResponse,
                 idempotency_level=IdempotencyLevel.UNKNOWN,
             ),
             headers=headers,
             timeout_ms=timeout_ms,
         )
 
-    async def revoke_invite_link(
+    async def revoke_invitation_code(
         self,
-        request: RevokeInviteLinkRequest,
+        request: RevokeInvitationCodeRequest,
         *,
         headers: Headers | Mapping[str, str] | None = None, 
         timeout_ms: int | None = None,
-    ) -> RevokeInviteLinkResponse:
+    ) -> RevokeInvitationCodeResponse:
         """
-        Permanently revokes an invite link while retaining its audit history. Requires user.invite.
+        Revokes a code without deleting its history. Repeating revocation is safe.
+        Returns NOT_FOUND for an unknown or inaccessible ID.
         """
         return await self.execute_unary(
             request=request,
             method=MethodInfo(
-                name="RevokeInviteLink",
-                service_name="chatto.admin.v1.AdminInviteLinkService",
-                input=RevokeInviteLinkRequest,
-                output=RevokeInviteLinkResponse,
+                name="RevokeInvitationCode",
+                service_name="chatto.admin.v1.AdminInvitationCodeService",
+                input=RevokeInvitationCodeRequest,
+                output=RevokeInvitationCodeResponse,
                 idempotency_level=IdempotencyLevel.UNKNOWN,
             ),
             headers=headers,
             timeout_ms=timeout_ms,
         )
 
-class AdminInviteLinkServiceSync(Protocol):
+class AdminInvitationCodeServiceSync(Protocol):
     """
-    Manages the invite links used for invite-only account admission.
+    Issues and manages registration codes. user.invite permits access to own codes.
+    Effective user.manage-invites permits access to all codes and requires
+    privileged mode for human sessions.
+    External systems can issue codes with an authorized API credential.
     """
-    def list_invite_links(self, request: ListInviteLinksRequest, ctx: RequestContext[ListInviteLinksRequest, ListInviteLinksResponse], /) -> ListInviteLinksResponse:
+    def list_invitation_codes(self, request: ListInvitationCodesRequest, ctx: RequestContext[ListInvitationCodesRequest, ListInvitationCodesResponse], /) -> ListInvitationCodesResponse:
         """
-        Lists invite links. Requires user.invite.
+        Lists visible current and historical codes. Pagination and totals include only visible codes.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
-    def get_invite_link(self, request: GetInviteLinkRequest, ctx: RequestContext[GetInviteLinkRequest, GetInviteLinkResponse], /) -> GetInviteLinkResponse:
+    def get_invitation_code(self, request: GetInvitationCodeRequest, ctx: RequestContext[GetInvitationCodeRequest, GetInvitationCodeResponse], /) -> GetInvitationCodeResponse:
         """
-        Gets one invite link. Returns NOT_FOUND when it does not exist. Requires user.invite.
-        """
-        raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
-
-    def create_invite_link(self, request: CreateInviteLinkRequest, ctx: RequestContext[CreateInviteLinkRequest, CreateInviteLinkResponse], /) -> CreateInviteLinkResponse:
-        """
-        Creates an invite link. Requires user.invite.
+        Reads a code by ID. Returns NOT_FOUND for an unknown or inaccessible ID.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
-    def revoke_invite_link(self, request: RevokeInviteLinkRequest, ctx: RequestContext[RevokeInviteLinkRequest, RevokeInviteLinkResponse], /) -> RevokeInviteLinkResponse:
+    def create_invitation_code(self, request: CreateInvitationCodeRequest, ctx: RequestContext[CreateInvitationCodeRequest, CreateInvitationCodeResponse], /) -> CreateInvitationCodeResponse:
         """
-        Permanently revokes an invite link while retaining its audit history. Requires user.invite.
+        Creates a code that expires seven days after creation for every caller.
+        Not idempotent: retrying creates another code.
+        """
+        raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
+
+    def revoke_invitation_code(self, request: RevokeInvitationCodeRequest, ctx: RequestContext[RevokeInvitationCodeRequest, RevokeInvitationCodeResponse], /) -> RevokeInvitationCodeResponse:
+        """
+        Revokes a code without deleting its history. Repeating revocation is safe.
+        Returns NOT_FOUND for an unknown or inaccessible ID.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
     @classmethod
     def desc(cls) -> DescService:
         """Returns the descriptor for this service."""
-        return next(s for s in invitations_pb.desc().services if s.type_name == 'chatto.admin.v1.AdminInviteLinkService')
+        return next(s for s in invitations_pb.desc().services if s.type_name == 'chatto.admin.v1.AdminInvitationCodeService')
 
-class AdminInviteLinkServiceWSGIApplication(ConnectWSGIApplication):
+class AdminInvitationCodeServiceWSGIApplication(ConnectWSGIApplication):
     def __init__(
         self,
-        service: AdminInviteLinkServiceSync,
+        service: AdminInvitationCodeServiceSync,
         interceptors: Iterable[InterceptorSync] = (),
         read_max_bytes: int | None = DEFAULT_READ_MAX_BYTES,
         compressions: Iterable[Compression] | None = None,
@@ -266,45 +281,45 @@ class AdminInviteLinkServiceWSGIApplication(ConnectWSGIApplication):
     ) -> None:
         super().__init__(
             endpoints={
-                "/chatto.admin.v1.AdminInviteLinkService/ListInviteLinks": EndpointSync.unary(
+                "/chatto.admin.v1.AdminInvitationCodeService/ListInvitationCodes": EndpointSync.unary(
                     method=MethodInfo(
-                        name="ListInviteLinks",
-                        service_name="chatto.admin.v1.AdminInviteLinkService",
-                        input=ListInviteLinksRequest,
-                        output=ListInviteLinksResponse,
+                        name="ListInvitationCodes",
+                        service_name="chatto.admin.v1.AdminInvitationCodeService",
+                        input=ListInvitationCodesRequest,
+                        output=ListInvitationCodesResponse,
                         idempotency_level=IdempotencyLevel.UNKNOWN,
                     ),
-                    function=service.list_invite_links,
+                    function=service.list_invitation_codes,
                 ),
-                "/chatto.admin.v1.AdminInviteLinkService/GetInviteLink": EndpointSync.unary(
+                "/chatto.admin.v1.AdminInvitationCodeService/GetInvitationCode": EndpointSync.unary(
                     method=MethodInfo(
-                        name="GetInviteLink",
-                        service_name="chatto.admin.v1.AdminInviteLinkService",
-                        input=GetInviteLinkRequest,
-                        output=GetInviteLinkResponse,
+                        name="GetInvitationCode",
+                        service_name="chatto.admin.v1.AdminInvitationCodeService",
+                        input=GetInvitationCodeRequest,
+                        output=GetInvitationCodeResponse,
                         idempotency_level=IdempotencyLevel.UNKNOWN,
                     ),
-                    function=service.get_invite_link,
+                    function=service.get_invitation_code,
                 ),
-                "/chatto.admin.v1.AdminInviteLinkService/CreateInviteLink": EndpointSync.unary(
+                "/chatto.admin.v1.AdminInvitationCodeService/CreateInvitationCode": EndpointSync.unary(
                     method=MethodInfo(
-                        name="CreateInviteLink",
-                        service_name="chatto.admin.v1.AdminInviteLinkService",
-                        input=CreateInviteLinkRequest,
-                        output=CreateInviteLinkResponse,
+                        name="CreateInvitationCode",
+                        service_name="chatto.admin.v1.AdminInvitationCodeService",
+                        input=CreateInvitationCodeRequest,
+                        output=CreateInvitationCodeResponse,
                         idempotency_level=IdempotencyLevel.UNKNOWN,
                     ),
-                    function=service.create_invite_link,
+                    function=service.create_invitation_code,
                 ),
-                "/chatto.admin.v1.AdminInviteLinkService/RevokeInviteLink": EndpointSync.unary(
+                "/chatto.admin.v1.AdminInvitationCodeService/RevokeInvitationCode": EndpointSync.unary(
                     method=MethodInfo(
-                        name="RevokeInviteLink",
-                        service_name="chatto.admin.v1.AdminInviteLinkService",
-                        input=RevokeInviteLinkRequest,
-                        output=RevokeInviteLinkResponse,
+                        name="RevokeInvitationCode",
+                        service_name="chatto.admin.v1.AdminInvitationCodeService",
+                        input=RevokeInvitationCodeRequest,
+                        output=RevokeInvitationCodeResponse,
                         idempotency_level=IdempotencyLevel.UNKNOWN,
                     ),
-                    function=service.revoke_invite_link,
+                    function=service.revoke_invitation_code,
                 ),
             },
             interceptors=interceptors,
@@ -316,96 +331,101 @@ class AdminInviteLinkServiceWSGIApplication(ConnectWSGIApplication):
     @property
     def path(self) -> str:
         """Returns the URL path to mount the application to when serving multiple applications."""
-        return "/chatto.admin.v1.AdminInviteLinkService"
+        return "/chatto.admin.v1.AdminInvitationCodeService"
 
 
-class AdminInviteLinkServiceClientSync(ConnectClientSync):
+class AdminInvitationCodeServiceClientSync(ConnectClientSync):
     """
-    Manages the invite links used for invite-only account admission.
+    Issues and manages registration codes. user.invite permits access to own codes.
+    Effective user.manage-invites permits access to all codes and requires
+    privileged mode for human sessions.
+    External systems can issue codes with an authorized API credential.
     """
-    def list_invite_links(
+    def list_invitation_codes(
         self,
-        request: ListInviteLinksRequest,
+        request: ListInvitationCodesRequest,
         *,
         headers: Headers | Mapping[str, str] | None = None, 
         timeout_ms: int | None = None,
-    ) -> ListInviteLinksResponse:
+    ) -> ListInvitationCodesResponse:
         """
-        Lists invite links. Requires user.invite.
+        Lists visible current and historical codes. Pagination and totals include only visible codes.
         """
         return self.execute_unary(
             request=request,
             method=MethodInfo(
-                name="ListInviteLinks",
-                service_name="chatto.admin.v1.AdminInviteLinkService",
-                input=ListInviteLinksRequest,
-                output=ListInviteLinksResponse,
+                name="ListInvitationCodes",
+                service_name="chatto.admin.v1.AdminInvitationCodeService",
+                input=ListInvitationCodesRequest,
+                output=ListInvitationCodesResponse,
                 idempotency_level=IdempotencyLevel.UNKNOWN,
             ),
             headers=headers,
             timeout_ms=timeout_ms,
         )
-    def get_invite_link(
+    def get_invitation_code(
         self,
-        request: GetInviteLinkRequest,
+        request: GetInvitationCodeRequest,
         *,
         headers: Headers | Mapping[str, str] | None = None, 
         timeout_ms: int | None = None,
-    ) -> GetInviteLinkResponse:
+    ) -> GetInvitationCodeResponse:
         """
-        Gets one invite link. Returns NOT_FOUND when it does not exist. Requires user.invite.
+        Reads a code by ID. Returns NOT_FOUND for an unknown or inaccessible ID.
         """
         return self.execute_unary(
             request=request,
             method=MethodInfo(
-                name="GetInviteLink",
-                service_name="chatto.admin.v1.AdminInviteLinkService",
-                input=GetInviteLinkRequest,
-                output=GetInviteLinkResponse,
+                name="GetInvitationCode",
+                service_name="chatto.admin.v1.AdminInvitationCodeService",
+                input=GetInvitationCodeRequest,
+                output=GetInvitationCodeResponse,
                 idempotency_level=IdempotencyLevel.UNKNOWN,
             ),
             headers=headers,
             timeout_ms=timeout_ms,
         )
-    def create_invite_link(
+    def create_invitation_code(
         self,
-        request: CreateInviteLinkRequest,
+        request: CreateInvitationCodeRequest,
         *,
         headers: Headers | Mapping[str, str] | None = None, 
         timeout_ms: int | None = None,
-    ) -> CreateInviteLinkResponse:
+    ) -> CreateInvitationCodeResponse:
         """
-        Creates an invite link. Requires user.invite.
+        Creates a code that expires seven days after creation for every caller.
+        Not idempotent: retrying creates another code.
         """
         return self.execute_unary(
             request=request,
             method=MethodInfo(
-                name="CreateInviteLink",
-                service_name="chatto.admin.v1.AdminInviteLinkService",
-                input=CreateInviteLinkRequest,
-                output=CreateInviteLinkResponse,
+                name="CreateInvitationCode",
+                service_name="chatto.admin.v1.AdminInvitationCodeService",
+                input=CreateInvitationCodeRequest,
+                output=CreateInvitationCodeResponse,
                 idempotency_level=IdempotencyLevel.UNKNOWN,
             ),
             headers=headers,
             timeout_ms=timeout_ms,
         )
-    def revoke_invite_link(
+    def revoke_invitation_code(
         self,
-        request: RevokeInviteLinkRequest,
+        request: RevokeInvitationCodeRequest,
         *,
         headers: Headers | Mapping[str, str] | None = None, 
         timeout_ms: int | None = None,
-    ) -> RevokeInviteLinkResponse:
+    ) -> RevokeInvitationCodeResponse:
         """
-        Permanently revokes an invite link while retaining its audit history. Requires user.invite.
+        Revokes a code without deleting its history. Repeating revocation is safe.
+        Returns NOT_FOUND for an unknown or inaccessible ID.
         """
         return self.execute_unary(
             request=request,
             method=MethodInfo(
-                name="RevokeInviteLink",
-                service_name="chatto.admin.v1.AdminInviteLinkService",
-                input=RevokeInviteLinkRequest,
-                output=RevokeInviteLinkResponse,
+                name="RevokeInvitationCode",
+                service_name="chatto.admin.v1.AdminInvitationCodeService",
+                input=RevokeInvitationCodeRequest,
+                output=RevokeInvitationCodeResponse,
                 idempotency_level=IdempotencyLevel.UNKNOWN,
             ),
             headers=headers,

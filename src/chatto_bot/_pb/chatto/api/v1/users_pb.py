@@ -53,7 +53,7 @@ class BotInfo(Message[_BotInfoFields]):
 
         owner_user_id: str
 
-_UserFields: TypeAlias = Literal["id", "login", "display_name", "deleted", "avatar_url", "presence_status", "custom_status", "bio", "timezone", "bot"]
+_UserFields: TypeAlias = Literal["id", "login", "display_name", "deleted", "avatar_url", "presence_status", "custom_status", "bio", "timezone", "bot", "deactivated"]
 
 class User(Message[_UserFields]):
     """
@@ -126,9 +126,15 @@ class User(Message[_UserFields]):
             ```proto
             optional chatto.api.v1.BotInfo bot = 11;
             ```
+        deactivated:
+            True while the account cannot use this server. Data is retained and access can be restored.
+
+            ```proto
+            bool deactivated = 12;
+            ```
     """
 
-    __slots__ = ("id", "login", "display_name", "deleted", "avatar_url", "presence_status", "custom_status", "bio", "timezone", "bot")
+    __slots__ = ("id", "login", "display_name", "deleted", "avatar_url", "presence_status", "custom_status", "bio", "timezone", "bot", "deactivated")
 
     if TYPE_CHECKING:
 
@@ -145,6 +151,7 @@ class User(Message[_UserFields]):
             bio: str | None = None,
             timezone: str | None = None,
             bot: BotInfo | None = None,
+            deactivated: bool = False,
         ) -> None:
             pass
 
@@ -158,10 +165,11 @@ class User(Message[_UserFields]):
         bio: str
         timezone: str
         bot: BotInfo | None
+        deactivated: bool
 
 
 _DESC = file_desc(
-    b'\n\x19chatto/api/v1/users.proto\x12\rchatto.api.v1\x1a\x1cchatto/api/v1/presence.proto\x1a\x1fchatto/api/v1/user_status.proto"-\n\x07BotInfo\x12"\n\rowner_user_id\x18\x01 \x01(\tR\x0bownerUserId"\xaf\x03\n\x04User\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n\x05login\x18\x02 \x01(\tR\x05login\x12!\n\x0cdisplay_name\x18\x03 \x01(\tR\x0bdisplayName\x12\x18\n\x07deleted\x18\x04 \x01(\x08R\x07deleted\x12"\n\navatar_url\x18\x05 \x01(\tH\x00R\tavatarUrl\x88\x01\x01\x12F\n\x0fpresence_status\x18\x06 \x01(\x0e2\x1d.chatto.api.v1.PresenceStatusR\x0epresenceStatus\x12D\n\rcustom_status\x18\x07 \x01(\x0b2\x1f.chatto.api.v1.CustomUserStatusR\x0ccustomStatus\x12\x15\n\x03bio\x18\t \x01(\tH\x01R\x03bio\x88\x01\x01\x12\x1f\n\x08timezone\x18\n \x01(\tH\x02R\x08timezone\x88\x01\x01\x12(\n\x03bot\x18\x0b \x01(\x0b2\x16.chatto.api.v1.BotInfoR\x03botB\r\n\x0b_avatar_urlB\x06\n\x04_bioB\x0b\n\t_timezoneJ\x04\x08\x08\x10\tR\x06is_botBu\n\x11com.chatto.api.v1B\nUsersProtoP\x01\xa2\x02\x03CAX\xaa\x02\rChatto.Api.V1\xca\x02\rChatto\\Api\\V1\xe2\x02\x19Chatto\\Api\\V1\\GPBMetadata\xea\x02\x0fChatto::Api::V1b\x06proto3',
+    b'\n\x19chatto/api/v1/users.proto\x12\rchatto.api.v1\x1a\x1cchatto/api/v1/presence.proto\x1a\x1fchatto/api/v1/user_status.proto"-\n\x07BotInfo\x12"\n\rowner_user_id\x18\x01 \x01(\tR\x0bownerUserId"\xd1\x03\n\x04User\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n\x05login\x18\x02 \x01(\tR\x05login\x12!\n\x0cdisplay_name\x18\x03 \x01(\tR\x0bdisplayName\x12\x18\n\x07deleted\x18\x04 \x01(\x08R\x07deleted\x12"\n\navatar_url\x18\x05 \x01(\tH\x00R\tavatarUrl\x88\x01\x01\x12F\n\x0fpresence_status\x18\x06 \x01(\x0e2\x1d.chatto.api.v1.PresenceStatusR\x0epresenceStatus\x12D\n\rcustom_status\x18\x07 \x01(\x0b2\x1f.chatto.api.v1.CustomUserStatusR\x0ccustomStatus\x12\x15\n\x03bio\x18\t \x01(\tH\x01R\x03bio\x88\x01\x01\x12\x1f\n\x08timezone\x18\n \x01(\tH\x02R\x08timezone\x88\x01\x01\x12(\n\x03bot\x18\x0b \x01(\x0b2\x16.chatto.api.v1.BotInfoR\x03bot\x12 \n\x0bdeactivated\x18\x0c \x01(\x08R\x0bdeactivatedB\r\n\x0b_avatar_urlB\x06\n\x04_bioB\x0b\n\t_timezoneJ\x04\x08\x08\x10\tR\x06is_botBu\n\x11com.chatto.api.v1B\nUsersProtoP\x01\xa2\x02\x03CAX\xaa\x02\rChatto.Api.V1\xca\x02\rChatto\\Api\\V1\xe2\x02\x19Chatto\\Api\\V1\\GPBMetadata\xea\x02\x0fChatto::Api::V1b\x06proto3',
     [
         presence_pb.desc(),
         user_status_pb.desc(),

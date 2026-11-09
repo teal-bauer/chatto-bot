@@ -12,12 +12,13 @@ from protobuf import Enum, Message
 from protobuf._codegen import file_desc
 from protobuf.wkt import timestamp_pb
 
-from . import permissions_pb, users_pb
+from . import account_actions_pb, permissions_pb, users_pb
 
 if TYPE_CHECKING:
     from protobuf import DescFile
     from protobuf.wkt import Timestamp
 
+    from .account_actions_pb import AccountActions
     from .permissions_pb import CapabilityGrant, PermissionGrant
     from .users_pb import User
 
@@ -74,7 +75,7 @@ class UserSettings(Message[_UserSettingsFields]):
         time_format: TimeFormat
         share_timezone: bool
 
-_ViewerUserFields: TypeAlias = Literal["has_verified_email", "settings", "viewer_can_delete_account", "last_login_change", "profile", "has_password"]
+_ViewerUserFields: TypeAlias = Literal["has_verified_email", "settings", "viewer_can_delete_account", "last_login_change", "profile", "has_password", "actions"]
 
 class ViewerUser(Message[_ViewerUserFields]):
     """
@@ -99,9 +100,11 @@ class ViewerUser(Message[_ViewerUserFields]):
             ```
         viewer_can_delete_account:
             Whether the authenticated user may delete this account.
+            New clients use actions.delete_account and fall back to this field only
+            when that action is absent.
 
             ```proto
-            bool viewer_can_delete_account = 9;
+            bool viewer_can_delete_account = 9 [deprecated = true];
             ```
         last_login_change:
             Last time a login credential changed, when known.
@@ -121,9 +124,15 @@ class ViewerUser(Message[_ViewerUserFields]):
             ```proto
             bool has_password = 12;
             ```
+        actions:
+            Self-service account action snapshots. Absent on older servers.
+
+            ```proto
+            optional chatto.api.v1.AccountActions actions = 13;
+            ```
     """
 
-    __slots__ = ("has_verified_email", "settings", "viewer_can_delete_account", "last_login_change", "profile", "has_password")
+    __slots__ = ("has_verified_email", "settings", "viewer_can_delete_account", "last_login_change", "profile", "has_password", "actions")
 
     if TYPE_CHECKING:
 
@@ -136,6 +145,7 @@ class ViewerUser(Message[_ViewerUserFields]):
             last_login_change: Timestamp | None = None,
             profile: User | None = None,
             has_password: bool = False,
+            actions: AccountActions | None = None,
         ) -> None:
             pass
 
@@ -145,6 +155,7 @@ class ViewerUser(Message[_ViewerUserFields]):
         last_login_change: Timestamp | None
         profile: User | None
         has_password: bool
+        actions: AccountActions | None
 
 _ViewerCapabilitiesFields: TypeAlias = Literal["grants", "has_unread_followed_threads"]
 
@@ -561,9 +572,10 @@ class TimeFormat(Enum):
 
 
 _DESC = file_desc(
-    b'\n\x1achatto/api/v1/viewer.proto\x12\rchatto.api.v1\x1a\x1fchatto/api/v1/permissions.proto\x1a\x19chatto/api/v1/users.proto\x1a\x1fgoogle/protobuf/timestamp.proto"\xb7\x01\n\x0cUserSettings\x12\x1f\n\x08timezone\x18\x01 \x01(\tH\x00R\x08timezone\x88\x01\x01\x12:\n\x0btime_format\x18\x02 \x01(\x0e2\x19.chatto.api.v1.TimeFormatR\ntimeFormat\x12*\n\x0eshare_timezone\x18\x03 \x01(\x08H\x01R\rshareTimezone\x88\x01\x01B\x0b\n\t_timezoneB\x11\n\x0f_share_timezone"\x93\x03\n\nViewerUser\x12,\n\x12has_verified_email\x18\x07 \x01(\x08R\x10hasVerifiedEmail\x127\n\x08settings\x18\x08 \x01(\x0b2\x1b.chatto.api.v1.UserSettingsR\x08settings\x129\n\x19viewer_can_delete_account\x18\t \x01(\x08R\x16viewerCanDeleteAccount\x12F\n\x11last_login_change\x18\n \x01(\x0b2\x1a.google.protobuf.TimestampR\x0flastLoginChange\x12-\n\x07profile\x18\x0b \x01(\x0b2\x13.chatto.api.v1.UserR\x07profile\x12!\n\x0chas_password\x18\x0c \x01(\x08R\x0bhasPasswordJ\x04\x08\x01\x10\x07R\x02idR\x05loginR\x0cdisplay_nameR\navatar_urlR\rcustom_statusR\x0fpresence_status"\x8b\x01\n\x12ViewerCapabilities\x126\n\x06grants\x18\x01 \x03(\x0b2\x1e.chatto.api.v1.CapabilityGrantR\x06grants\x12=\n\x1bhas_unread_followed_threads\x18\x02 \x01(\x08R\x18hasUnreadFollowedThreads"[\n\x17ServerViewerPermissions\x12@\n\x0bpermissions\x18\x01 \x03(\x0b2\x1e.chatto.api.v1.PermissionGrantR\x0bpermissions"=\n\x11ServerViewerState\x12(\n\x10has_unread_rooms\x18\x01 \x01(\x08R\x0ehasUnreadRooms"\x86\x01\n\x13PrivilegedModeState\x12\x1c\n\tavailable\x18\x01 \x01(\x08R\tavailable\x12\x16\n\x06active\x18\x02 \x01(\x08R\x06active\x129\n\nexpires_at\x18\x03 \x01(\x0b2\x1a.google.protobuf.TimestampR\texpiresAt"\x12\n\x10GetViewerRequest"\xbd\x03\n\x11GetViewerResponse\x12-\n\x04user\x18\x01 \x01(\x0b2\x19.chatto.api.v1.ViewerUserR\x04user\x12E\n\x0ccapabilities\x18\x02 \x01(\x0b2!.chatto.api.v1.ViewerCapabilitiesR\x0ccapabilities\x12U\n\x12viewer_permissions\x18\x05 \x01(\x0b2&.chatto.api.v1.ServerViewerPermissionsR\x11viewerPermissions\x12C\n\x0cviewer_state\x18\x06 \x01(\x0b2 .chatto.api.v1.ServerViewerStateR\x0bviewerState\x12K\n\x0fprivileged_mode\x18\x07 \x01(\x0b2".chatto.api.v1.PrivilegedModeStateR\x0eprivilegedModeJ\x04\x08\x03\x10\x04J\x04\x08\x04\x10\x05R\x1eserver_notification_preferenceR\x1droom_notification_preferences"\x1f\n\x1dActivatePrivilegedModeRequest"\x8b\x02\n\x1eActivatePrivilegedModeResponse\x12K\n\x0fprivileged_mode\x18\x01 \x01(\x0b2".chatto.api.v1.PrivilegedModeStateR\x0eprivilegedMode\x12E\n\x0ccapabilities\x18\x02 \x01(\x0b2!.chatto.api.v1.ViewerCapabilitiesR\x0ccapabilities\x12U\n\x12viewer_permissions\x18\x03 \x01(\x0b2&.chatto.api.v1.ServerViewerPermissionsR\x11viewerPermissions"!\n\x1fDeactivatePrivilegedModeRequest"\x8d\x02\n DeactivatePrivilegedModeResponse\x12K\n\x0fprivileged_mode\x18\x01 \x01(\x0b2".chatto.api.v1.PrivilegedModeStateR\x0eprivilegedMode\x12E\n\x0ccapabilities\x18\x02 \x01(\x0b2!.chatto.api.v1.ViewerCapabilitiesR\x0ccapabilities\x12U\n\x12viewer_permissions\x18\x03 \x01(\x0b2&.chatto.api.v1.ServerViewerPermissionsR\x11viewerPermissions*q\n\nTimeFormat\x12\x1b\n\x17TIME_FORMAT_UNSPECIFIED\x10\x00\x12\x14\n\x10TIME_FORMAT_AUTO\x10\x01\x12\x17\n\x13TIME_FORMAT_12_HOUR\x10\x02\x12\x17\n\x13TIME_FORMAT_24_HOUR\x10\x032\xd3\x02\n\rViewerService\x12N\n\tGetViewer\x12\x1f.chatto.api.v1.GetViewerRequest\x1a .chatto.api.v1.GetViewerResponse\x12u\n\x16ActivatePrivilegedMode\x12,.chatto.api.v1.ActivatePrivilegedModeRequest\x1a-.chatto.api.v1.ActivatePrivilegedModeResponse\x12{\n\x18DeactivatePrivilegedMode\x12..chatto.api.v1.DeactivatePrivilegedModeRequest\x1a/.chatto.api.v1.DeactivatePrivilegedModeResponseBv\n\x11com.chatto.api.v1B\x0bViewerProtoP\x01\xa2\x02\x03CAX\xaa\x02\rChatto.Api.V1\xca\x02\rChatto\\Api\\V1\xe2\x02\x19Chatto\\Api\\V1\\GPBMetadata\xea\x02\x0fChatto::Api::V1b\x06proto3',
+    b'\n\x1achatto/api/v1/viewer.proto\x12\rchatto.api.v1\x1a\x1fchatto/api/v1/permissions.proto\x1a#chatto/api/v1/account_actions.proto\x1a\x19chatto/api/v1/users.proto\x1a\x1fgoogle/protobuf/timestamp.proto"\xb7\x01\n\x0cUserSettings\x12\x1f\n\x08timezone\x18\x01 \x01(\tH\x00R\x08timezone\x88\x01\x01\x12:\n\x0btime_format\x18\x02 \x01(\x0e2\x19.chatto.api.v1.TimeFormatR\ntimeFormat\x12*\n\x0eshare_timezone\x18\x03 \x01(\x08H\x01R\rshareTimezone\x88\x01\x01B\x0b\n\t_timezoneB\x11\n\x0f_share_timezone"\xd0\x03\n\nViewerUser\x12,\n\x12has_verified_email\x18\x07 \x01(\x08R\x10hasVerifiedEmail\x127\n\x08settings\x18\x08 \x01(\x0b2\x1b.chatto.api.v1.UserSettingsR\x08settings\x12=\n\x19viewer_can_delete_account\x18\t \x01(\x08R\x16viewerCanDeleteAccountB\x02\x18\x01\x12F\n\x11last_login_change\x18\n \x01(\x0b2\x1a.google.protobuf.TimestampR\x0flastLoginChange\x12-\n\x07profile\x18\x0b \x01(\x0b2\x13.chatto.api.v1.UserR\x07profile\x12!\n\x0chas_password\x18\x0c \x01(\x08R\x0bhasPassword\x127\n\x07actions\x18\r \x01(\x0b2\x1d.chatto.api.v1.AccountActionsR\x07actionsJ\x04\x08\x01\x10\x07R\x02idR\x05loginR\x0cdisplay_nameR\navatar_urlR\rcustom_statusR\x0fpresence_status"\x8b\x01\n\x12ViewerCapabilities\x126\n\x06grants\x18\x01 \x03(\x0b2\x1e.chatto.api.v1.CapabilityGrantR\x06grants\x12=\n\x1bhas_unread_followed_threads\x18\x02 \x01(\x08R\x18hasUnreadFollowedThreads"[\n\x17ServerViewerPermissions\x12@\n\x0bpermissions\x18\x01 \x03(\x0b2\x1e.chatto.api.v1.PermissionGrantR\x0bpermissions"=\n\x11ServerViewerState\x12(\n\x10has_unread_rooms\x18\x01 \x01(\x08R\x0ehasUnreadRooms"\x86\x01\n\x13PrivilegedModeState\x12\x1c\n\tavailable\x18\x01 \x01(\x08R\tavailable\x12\x16\n\x06active\x18\x02 \x01(\x08R\x06active\x129\n\nexpires_at\x18\x03 \x01(\x0b2\x1a.google.protobuf.TimestampR\texpiresAt"\x12\n\x10GetViewerRequest"\xbd\x03\n\x11GetViewerResponse\x12-\n\x04user\x18\x01 \x01(\x0b2\x19.chatto.api.v1.ViewerUserR\x04user\x12E\n\x0ccapabilities\x18\x02 \x01(\x0b2!.chatto.api.v1.ViewerCapabilitiesR\x0ccapabilities\x12U\n\x12viewer_permissions\x18\x05 \x01(\x0b2&.chatto.api.v1.ServerViewerPermissionsR\x11viewerPermissions\x12C\n\x0cviewer_state\x18\x06 \x01(\x0b2 .chatto.api.v1.ServerViewerStateR\x0bviewerState\x12K\n\x0fprivileged_mode\x18\x07 \x01(\x0b2".chatto.api.v1.PrivilegedModeStateR\x0eprivilegedModeJ\x04\x08\x03\x10\x04J\x04\x08\x04\x10\x05R\x1eserver_notification_preferenceR\x1droom_notification_preferences"\x1f\n\x1dActivatePrivilegedModeRequest"\x8b\x02\n\x1eActivatePrivilegedModeResponse\x12K\n\x0fprivileged_mode\x18\x01 \x01(\x0b2".chatto.api.v1.PrivilegedModeStateR\x0eprivilegedMode\x12E\n\x0ccapabilities\x18\x02 \x01(\x0b2!.chatto.api.v1.ViewerCapabilitiesR\x0ccapabilities\x12U\n\x12viewer_permissions\x18\x03 \x01(\x0b2&.chatto.api.v1.ServerViewerPermissionsR\x11viewerPermissions"!\n\x1fDeactivatePrivilegedModeRequest"\x8d\x02\n DeactivatePrivilegedModeResponse\x12K\n\x0fprivileged_mode\x18\x01 \x01(\x0b2".chatto.api.v1.PrivilegedModeStateR\x0eprivilegedMode\x12E\n\x0ccapabilities\x18\x02 \x01(\x0b2!.chatto.api.v1.ViewerCapabilitiesR\x0ccapabilities\x12U\n\x12viewer_permissions\x18\x03 \x01(\x0b2&.chatto.api.v1.ServerViewerPermissionsR\x11viewerPermissions*q\n\nTimeFormat\x12\x1b\n\x17TIME_FORMAT_UNSPECIFIED\x10\x00\x12\x14\n\x10TIME_FORMAT_AUTO\x10\x01\x12\x17\n\x13TIME_FORMAT_12_HOUR\x10\x02\x12\x17\n\x13TIME_FORMAT_24_HOUR\x10\x032\xd3\x02\n\rViewerService\x12N\n\tGetViewer\x12\x1f.chatto.api.v1.GetViewerRequest\x1a .chatto.api.v1.GetViewerResponse\x12u\n\x16ActivatePrivilegedMode\x12,.chatto.api.v1.ActivatePrivilegedModeRequest\x1a-.chatto.api.v1.ActivatePrivilegedModeResponse\x12{\n\x18DeactivatePrivilegedMode\x12..chatto.api.v1.DeactivatePrivilegedModeRequest\x1a/.chatto.api.v1.DeactivatePrivilegedModeResponseBv\n\x11com.chatto.api.v1B\x0bViewerProtoP\x01\xa2\x02\x03CAX\xaa\x02\rChatto.Api.V1\xca\x02\rChatto\\Api\\V1\xe2\x02\x19Chatto\\Api\\V1\\GPBMetadata\xea\x02\x0fChatto::Api::V1b\x06proto3',
     [
         permissions_pb.desc(),
+        account_actions_pb.desc(),
         users_pb.desc(),
         timestamp_pb.desc(),
     ],

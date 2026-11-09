@@ -29,8 +29,8 @@ if TYPE_CHECKING:
 
 class BotService(Protocol):
     """
-    Creates and manages bot accounts owned by human users. Bot API keys cannot
-    call this service.
+    Creates and manages bot accounts owned by human users. Bot API keys can
+    call this service with explicit permissions, bounded by their owner's authority.
     """
     async def list_bot_webhook_failures(self, request: ListBotWebhookFailuresRequest, ctx: RequestContext[ListBotWebhookFailuresRequest, ListBotWebhookFailuresResponse], /) -> ListBotWebhookFailuresResponse:
         """
@@ -93,7 +93,8 @@ class BotService(Protocol):
 
     async def create_bot(self, request: CreateBotRequest, ctx: RequestContext[CreateBotRequest, CreateBotResponse], /) -> CreateBotResponse:
         """
-        Creates a bot owned by the authenticated human caller. Requires bot.create.
+        Creates a bot owned by the human caller or a bot caller's human owner.
+        Requires bot.create. The new bot starts without permission grants.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
@@ -106,6 +107,8 @@ class BotService(Protocol):
     async def create_bot_api_key(self, request: CreateBotApiKeyRequest, ctx: RequestContext[CreateBotApiKeyRequest, CreateBotApiKeyResponse], /) -> CreateBotApiKeyResponse:
         """
         Creates one named API key. A bot can have at most 20 active API keys.
+        Requires bot ownership or bot.manage. The key uses the target bot's authority,
+        which can exceed the caller's authority.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
@@ -329,8 +332,8 @@ class BotServiceASGIApplication(ConnectASGIApplication[BotService]):
 
 class BotServiceClient(ConnectClient):
     """
-    Creates and manages bot accounts owned by human users. Bot API keys cannot
-    call this service.
+    Creates and manages bot accounts owned by human users. Bot API keys can
+    call this service with explicit permissions, bounded by their owner's authority.
     """
     async def list_bot_webhook_failures(
         self,
@@ -552,7 +555,8 @@ class BotServiceClient(ConnectClient):
         timeout_ms: int | None = None,
     ) -> CreateBotResponse:
         """
-        Creates a bot owned by the authenticated human caller. Requires bot.create.
+        Creates a bot owned by the human caller or a bot caller's human owner.
+        Requires bot.create. The new bot starts without permission grants.
         """
         return await self.execute_unary(
             request=request,
@@ -599,6 +603,8 @@ class BotServiceClient(ConnectClient):
     ) -> CreateBotApiKeyResponse:
         """
         Creates one named API key. A bot can have at most 20 active API keys.
+        Requires bot ownership or bot.manage. The key uses the target bot's authority,
+        which can exceed the caller's authority.
         """
         return await self.execute_unary(
             request=request,
@@ -710,8 +716,8 @@ class BotServiceClient(ConnectClient):
 
 class BotServiceSync(Protocol):
     """
-    Creates and manages bot accounts owned by human users. Bot API keys cannot
-    call this service.
+    Creates and manages bot accounts owned by human users. Bot API keys can
+    call this service with explicit permissions, bounded by their owner's authority.
     """
     def list_bot_webhook_failures(self, request: ListBotWebhookFailuresRequest, ctx: RequestContext[ListBotWebhookFailuresRequest, ListBotWebhookFailuresResponse], /) -> ListBotWebhookFailuresResponse:
         """
@@ -774,7 +780,8 @@ class BotServiceSync(Protocol):
 
     def create_bot(self, request: CreateBotRequest, ctx: RequestContext[CreateBotRequest, CreateBotResponse], /) -> CreateBotResponse:
         """
-        Creates a bot owned by the authenticated human caller. Requires bot.create.
+        Creates a bot owned by the human caller or a bot caller's human owner.
+        Requires bot.create. The new bot starts without permission grants.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
@@ -787,6 +794,8 @@ class BotServiceSync(Protocol):
     def create_bot_api_key(self, request: CreateBotApiKeyRequest, ctx: RequestContext[CreateBotApiKeyRequest, CreateBotApiKeyResponse], /) -> CreateBotApiKeyResponse:
         """
         Creates one named API key. A bot can have at most 20 active API keys.
+        Requires bot ownership or bot.manage. The key uses the target bot's authority,
+        which can exceed the caller's authority.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
@@ -1008,8 +1017,8 @@ class BotServiceWSGIApplication(ConnectWSGIApplication):
 
 class BotServiceClientSync(ConnectClientSync):
     """
-    Creates and manages bot accounts owned by human users. Bot API keys cannot
-    call this service.
+    Creates and manages bot accounts owned by human users. Bot API keys can
+    call this service with explicit permissions, bounded by their owner's authority.
     """
     def list_bot_webhook_failures(
         self,
@@ -1222,7 +1231,8 @@ class BotServiceClientSync(ConnectClientSync):
         timeout_ms: int | None = None,
     ) -> CreateBotResponse:
         """
-        Creates a bot owned by the authenticated human caller. Requires bot.create.
+        Creates a bot owned by the human caller or a bot caller's human owner.
+        Requires bot.create. The new bot starts without permission grants.
         """
         return self.execute_unary(
             request=request,
@@ -1267,6 +1277,8 @@ class BotServiceClientSync(ConnectClientSync):
     ) -> CreateBotApiKeyResponse:
         """
         Creates one named API key. A bot can have at most 20 active API keys.
+        Requires bot ownership or bot.manage. The key uses the target bot's authority,
+        which can exceed the caller's authority.
         """
         return self.execute_unary(
             request=request,

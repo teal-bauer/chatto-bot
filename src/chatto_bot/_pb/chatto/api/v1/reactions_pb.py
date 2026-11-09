@@ -32,6 +32,12 @@ class AddReactionRequest(Message[_AddReactionRequestFields]):
     on that original event. The server returns `RESOURCE_EXHAUSTED` when the
     current user already has 20 distinct emoji reactions on the canonical
     message; adding an emoji that already exists remains an idempotent success.
+    Names contain 1–128 ASCII letters, digits, underscores, plus signs, or hyphens,
+    without surrounding colons. Known emoji also accept valid Slack-style skin-tone
+    suffixes, such as thumbsup::skin-tone-4. The full name must fit in 128 characters.
+    Names are case-sensitive, must be in the bundled emoji catalogue, and are
+    stored unchanged. Unknown names return INVALID_ARGUMENT. Unicode glyphs are
+    not accepted; clients must send a supported shortcode name.
 
     ```proto
     message chatto.api.v1.AddReactionRequest
@@ -52,7 +58,7 @@ class AddReactionRequest(Message[_AddReactionRequestFields]):
             string message_event_id = 2;
             ```
         emoji:
-            Required. Emoji shortcode name, such as "thumbsup" or "heart".
+            Required. Supported reaction name, such as "heart" or "joy".
 
             ```proto
             string emoji = 3;
@@ -145,7 +151,7 @@ class RemoveReactionRequest(Message[_RemoveReactionRequestFields]):
             string message_event_id = 2;
             ```
         emoji:
-            Required. Emoji shortcode name, such as "thumbsup" or "heart".
+            Required. Exact reaction name returned by the server, without surrounding colons.
 
             ```proto
             string emoji = 3;
@@ -235,7 +241,7 @@ class ListReactionUsersRequest(Message[_ListReactionUsersRequestFields]):
             string message_event_id = 2;
             ```
         emoji:
-            Emoji shortcode, such as "thumbsup".
+            Exact reaction name returned by the server, without surrounding colons.
 
             ```proto
             string emoji = 3;

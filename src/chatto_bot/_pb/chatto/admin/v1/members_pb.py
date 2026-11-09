@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from .roles_pb import AdminRole
 
 
-_AdminMemberFields: TypeAlias = Literal["roles", "created_at", "has_verified_email", "verified_emails", "viewer_can_delete_account", "last_login_change", "user", "primary_verified_email"]
+_AdminMemberFields: TypeAlias = Literal["roles", "created_at", "has_verified_email", "verified_emails", "viewer_can_delete_account", "last_login_change", "user", "primary_verified_email", "deactivated", "viewer_can_change_deactivation"]
 
 class AdminMember(Message[_AdminMemberFields]):
     """
@@ -89,9 +89,22 @@ class AdminMember(Message[_AdminMemberFields]):
             ```proto
             optional string primary_verified_email = 13;
             ```
+        deactivated:
+            Deactivated accounts retain their data but cannot use the server.
+
+            ```proto
+            bool deactivated = 14;
+            ```
+        viewer_can_change_deactivation:
+            Whether the caller may deactivate or reactivate this account.
+            Absent on servers that do not support account deactivation.
+
+            ```proto
+            optional bool viewer_can_change_deactivation = 15;
+            ```
     """
 
-    __slots__ = ("roles", "created_at", "has_verified_email", "verified_emails", "viewer_can_delete_account", "last_login_change", "user", "primary_verified_email")
+    __slots__ = ("roles", "created_at", "has_verified_email", "verified_emails", "viewer_can_delete_account", "last_login_change", "user", "primary_verified_email", "deactivated", "viewer_can_change_deactivation")
 
     if TYPE_CHECKING:
 
@@ -106,6 +119,8 @@ class AdminMember(Message[_AdminMemberFields]):
             last_login_change: Timestamp | None = None,
             user: User | None = None,
             primary_verified_email: str | None = None,
+            deactivated: bool = False,
+            viewer_can_change_deactivation: bool | None = None,
         ) -> None:
             pass
 
@@ -117,6 +132,8 @@ class AdminMember(Message[_AdminMemberFields]):
         last_login_change: Timestamp | None
         user: User | None
         primary_verified_email: str
+        deactivated: bool
+        viewer_can_change_deactivation: bool
 
 _ListMembersRequestFields: TypeAlias = Literal["search", "page"]
 
@@ -403,6 +420,132 @@ class BatchGetMembersResponse(Message[_BatchGetMembersResponseFields]):
 
         members: list[AdminMember]
         roles: list[Role]
+
+_UserRoleAssignmentsFields: TypeAlias = Literal["user_id", "role_names", "assignable_role_names", "revocable_role_names"]
+
+class UserRoleAssignments(Message[_UserRoleAssignmentsFields]):
+    """
+    Explicit role assignments and current assignment limits for one human user.
+    This resource contains no account details. The implicit everyone role is
+    omitted from all lists. List order is not significant. Limits are advisory:
+    commands check current authority again. Read this resource again after an
+    assignment, revocation, or permission change.
+
+    ```proto
+    message chatto.admin.v1.UserRoleAssignments
+    ```
+
+    Attributes:
+        user_id:
+            Target stable user ID.
+
+            ```proto
+            string user_id = 1;
+            ```
+        role_names:
+            Roles explicitly assigned to the target.
+
+            ```proto
+            repeated string role_names = 2;
+            ```
+        assignable_role_names:
+            Roles within the caller's current grant authority.
+
+            ```proto
+            repeated string assignable_role_names = 3;
+            ```
+        revocable_role_names:
+            Roles within the caller's current revoke authority for this target,
+            including self-protection and configured-owner restrictions. A listed role
+            need not currently be assigned.
+
+            ```proto
+            repeated string revocable_role_names = 4;
+            ```
+    """
+
+    __slots__ = ("user_id", "role_names", "assignable_role_names", "revocable_role_names")
+
+    if TYPE_CHECKING:
+
+        def __init__(
+            self,
+            *,
+            user_id: str = "",
+            role_names: list[str] | None = None,
+            assignable_role_names: list[str] | None = None,
+            revocable_role_names: list[str] | None = None,
+        ) -> None:
+            pass
+
+        user_id: str
+        role_names: list[str]
+        assignable_role_names: list[str]
+        revocable_role_names: list[str]
+
+_GetUserRoleAssignmentsRequestFields: TypeAlias = Literal["user_id"]
+
+class GetUserRoleAssignmentsRequest(Message[_GetUserRoleAssignmentsRequestFields]):
+    """
+    Request role assignments without administrative account details.
+
+    ```proto
+    message chatto.admin.v1.GetUserRoleAssignmentsRequest
+    ```
+
+    Attributes:
+        user_id:
+            Required stable ID of a human user.
+
+            ```proto
+            string user_id = 1;
+            ```
+    """
+
+    __slots__ = ("user_id",)
+
+    if TYPE_CHECKING:
+
+        def __init__(
+            self,
+            *,
+            user_id: str = "",
+        ) -> None:
+            pass
+
+        user_id: str
+
+_GetUserRoleAssignmentsResponseFields: TypeAlias = Literal["assignments"]
+
+class GetUserRoleAssignmentsResponse(Message[_GetUserRoleAssignmentsResponseFields]):
+    """
+    Current role assignments and limits for the requested user.
+
+    ```proto
+    message chatto.admin.v1.GetUserRoleAssignmentsResponse
+    ```
+
+    Attributes:
+        assignments:
+            Requested assignment state. Resolve role metadata with RoleService.
+
+            ```proto
+            optional chatto.admin.v1.UserRoleAssignments assignments = 1;
+            ```
+    """
+
+    __slots__ = ("assignments",)
+
+    if TYPE_CHECKING:
+
+        def __init__(
+            self,
+            *,
+            assignments: UserRoleAssignments | None = None,
+        ) -> None:
+            pass
+
+        assignments: UserRoleAssignments | None
 
 _AssignRoleRequestFields: TypeAlias = Literal["user_id", "role_name"]
 
@@ -725,9 +868,75 @@ class DeleteUserResponse(Message[_DeleteUserResponseFields]):
         ) -> None:
             pass
 
+_SetUserDeactivatedRequestFields: TypeAlias = Literal["user_id", "deactivated"]
+
+class SetUserDeactivatedRequest(Message[_SetUserDeactivatedRequestFields]):
+    """
+    Set account access without deleting user data.
+
+    ```proto
+    message chatto.admin.v1.SetUserDeactivatedRequest
+    ```
+
+    Attributes:
+        user_id:
+            ```proto
+            string user_id = 1;
+            ```
+        deactivated:
+            ```proto
+            bool deactivated = 2;
+            ```
+    """
+
+    __slots__ = ("user_id", "deactivated")
+
+    if TYPE_CHECKING:
+
+        def __init__(
+            self,
+            *,
+            user_id: str = "",
+            deactivated: bool = False,
+        ) -> None:
+            pass
+
+        user_id: str
+        deactivated: bool
+
+_SetUserDeactivatedResponseFields: TypeAlias = Literal["member"]
+
+class SetUserDeactivatedResponse(Message[_SetUserDeactivatedResponseFields]):
+    """
+    ```proto
+    message chatto.admin.v1.SetUserDeactivatedResponse
+    ```
+
+    Attributes:
+        member:
+            Updated administrative member record.
+
+            ```proto
+            optional chatto.admin.v1.AdminMember member = 1;
+            ```
+    """
+
+    __slots__ = ("member",)
+
+    if TYPE_CHECKING:
+
+        def __init__(
+            self,
+            *,
+            member: AdminMember | None = None,
+        ) -> None:
+            pass
+
+        member: AdminMember | None
+
 
 _DESC = file_desc(
-    b'\n\x1dchatto/admin/v1/members.proto\x12\x0fchatto.admin.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1echatto/api/v1/pagination.proto\x1a\x19chatto/api/v1/roles.proto\x1a\x19chatto/api/v1/users.proto\x1a\x1bchatto/admin/v1/roles.proto\x1a\x1fgoogle/protobuf/timestamp.proto"\xf1\x03\n\x0bAdminMember\x12\x14\n\x05roles\x18\x05 \x03(\tR\x05roles\x129\n\ncreated_at\x18\x06 \x01(\x0b2\x1a.google.protobuf.TimestampR\tcreatedAt\x12,\n\x12has_verified_email\x18\x08 \x01(\x08R\x10hasVerifiedEmail\x12\'\n\x0fverified_emails\x18\t \x03(\tR\x0everifiedEmails\x129\n\x19viewer_can_delete_account\x18\n \x01(\x08R\x16viewerCanDeleteAccount\x12F\n\x11last_login_change\x18\x0b \x01(\x0b2\x1a.google.protobuf.TimestampR\x0flastLoginChange\x12\'\n\x04user\x18\x0c \x01(\x0b2\x13.chatto.api.v1.UserR\x04user\x129\n\x16primary_verified_email\x18\r \x01(\tH\x00R\x14primaryVerifiedEmail\x88\x01\x01B\x19\n\x17_primary_verified_emailJ\x04\x08\x01\x10\x05J\x04\x08\x07\x10\x08R\x02idR\x05loginR\x0cdisplay_nameR\navatar_urlR\x07deleted"w\n\x12ListMembersRequest\x12\x16\n\x06search\x18\x01 \x01(\tR\x06search\x12.\n\x04page\x18\x04 \x01(\x0b2\x1a.chatto.api.v1.PageRequestR\x04pageJ\x04\x08\x02\x10\x03J\x04\x08\x03\x10\x04R\x05limitR\x06offset"\x8a\x01\n\x13ListMembersResponse\x12+\n\x04page\x18\x05 \x01(\x0b2\x17.chatto.api.v1.PageInfoR\x04page\x12\x19\n\x08user_ids\x18\x06 \x03(\tR\x07userIdsJ\x04\x08\x01\x10\x05R\x07membersR\x05rolesR\x0btotal_countR\x08has_more"a\n\x10GetMemberRequest\x12"\n\x07user_id\x18\x01 \x01(\tH\x00R\x06userIdB\x07\xbaH\x04r\x02\x10\x01\x12\x1f\n\x05login\x18\x02 \x01(\tH\x00R\x05loginB\x07\xbaH\x04r\x02\x10\x01B\x08\n\x06target"\x97\x04\n\x11GetMemberResponse\x124\n\x06member\x18\x01 \x01(\x0b2\x1c.chatto.admin.v1.AdminMemberR\x06member\x120\n\x05roles\x18\x02 \x03(\x0b2\x1a.chatto.admin.v1.AdminRoleR\x05roles\x123\n\x15available_permissions\x18\x03 \x03(\tR\x14availablePermissions\x125\n\x17viewer_can_assign_roles\x18\x04 \x01(\x08R\x14viewerCanAssignRoles\x125\n\x17viewer_can_manage_roles\x18\x05 \x01(\x08R\x14viewerCanManageRoles\x12J\n"viewer_can_manage_user_permissions\x18\x06 \x01(\x08R\x1eviewerCanManageUserPermissions\x122\n\x15assignable_role_names\x18\x07 \x03(\tR\x13assignableRoleNames\x120\n\x14revocable_role_names\x18\x08 \x03(\tR\x12revocableRoleNames\x12E\n\x1frole_assignment_limits_enforced\x18\t \x01(\x08R\x1croleAssignmentLimitsEnforced"E\n\x16BatchGetMembersRequest\x12+\n\x08user_ids\x18\x01 \x03(\tR\x07userIdsB\x10\xbaH\r\x92\x01\n\x08\x01\x10d"\x04r\x02\x10\x01"|\n\x17BatchGetMembersResponse\x126\n\x07members\x18\x01 \x03(\x0b2\x1c.chatto.admin.v1.AdminMemberR\x07members\x12)\n\x05roles\x18\x02 \x03(\x0b2\x13.chatto.api.v1.RoleR\x05roles"[\n\x11AssignRoleRequest\x12 \n\x07user_id\x18\x01 \x01(\tR\x06userIdB\x07\xbaH\x04r\x02\x10\x01\x12$\n\trole_name\x18\x02 \x01(\tR\x08roleNameB\x07\xbaH\x04r\x02\x10\x01"Z\n\x12AssignRoleResponse\x124\n\x06member\x18\x02 \x01(\x0b2\x1c.chatto.admin.v1.AdminMemberR\x06memberJ\x04\x08\x01\x10\x02R\x08assigned"[\n\x11RevokeRoleRequest\x12 \n\x07user_id\x18\x01 \x01(\tR\x06userIdB\x07\xbaH\x04r\x02\x10\x01\x12$\n\trole_name\x18\x02 \x01(\tR\x08roleNameB\x07\xbaH\x04r\x02\x10\x01"Y\n\x12RevokeRoleResponse\x124\n\x06member\x18\x02 \x01(\x0b2\x1c.chatto.admin.v1.AdminMemberR\x06memberJ\x04\x08\x01\x10\x02R\x07revoked"e\n\x19ChangeUserPasswordRequest\x12 \n\x07user_id\x18\x01 \x01(\tR\x06userIdB\x07\xbaH\x04r\x02\x10\x01\x12&\n\x08password\x18\x02 \x01(\tR\x08passwordB\n\xbaH\x07r\x05\x10\x08\x18\x80\x01"R\n\x1aChangeUserPasswordResponse\x124\n\x06member\x18\x01 \x01(\x0b2\x1c.chatto.admin.v1.AdminMemberR\x06member"@\n\x1cClearUsernameCooldownRequest\x12 \n\x07user_id\x18\x01 \x01(\tR\x06userIdB\x07\xbaH\x04r\x02\x10\x01".\n\x1dClearUsernameCooldownResponseJ\x04\x08\x01\x10\x02R\x07cleared"M\n\x11DeleteUserRequest\x12 \n\x07user_id\x18\x01 \x01(\tR\x06userIdB\x07\xbaH\x04r\x02\x10\x01J\x04\x08\x02\x10\x03R\x10current_password"#\n\x12DeleteUserResponseJ\x04\x08\x01\x10\x02R\x07deleted2\x92\x06\n\x10AdminUserService\x12X\n\x0bListMembers\x12#.chatto.admin.v1.ListMembersRequest\x1a$.chatto.admin.v1.ListMembersResponse\x12R\n\tGetMember\x12!.chatto.admin.v1.GetMemberRequest\x1a".chatto.admin.v1.GetMemberResponse\x12d\n\x0fBatchGetMembers\x12\'.chatto.admin.v1.BatchGetMembersRequest\x1a(.chatto.admin.v1.BatchGetMembersResponse\x12U\n\nAssignRole\x12".chatto.admin.v1.AssignRoleRequest\x1a#.chatto.admin.v1.AssignRoleResponse\x12U\n\nRevokeRole\x12".chatto.admin.v1.RevokeRoleRequest\x1a#.chatto.admin.v1.RevokeRoleResponse\x12m\n\x12ChangeUserPassword\x12*.chatto.admin.v1.ChangeUserPasswordRequest\x1a+.chatto.admin.v1.ChangeUserPasswordResponse\x12v\n\x15ClearUsernameCooldown\x12-.chatto.admin.v1.ClearUsernameCooldownRequest\x1a..chatto.admin.v1.ClearUsernameCooldownResponse\x12U\n\nDeleteUser\x12".chatto.admin.v1.DeleteUserRequest\x1a#.chatto.admin.v1.DeleteUserResponseB\x81\x01\n\x13com.chatto.admin.v1B\x0cMembersProtoP\x01\xa2\x02\x03CAX\xaa\x02\x0fChatto.Admin.V1\xca\x02\x0fChatto\\Admin\\V1\xe2\x02\x1bChatto\\Admin\\V1\\GPBMetadata\xea\x02\x11Chatto::Admin::V1b\x06proto3',
+    b'\n\x1dchatto/admin/v1/members.proto\x12\x0fchatto.admin.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1echatto/api/v1/pagination.proto\x1a\x19chatto/api/v1/roles.proto\x1a\x19chatto/api/v1/users.proto\x1a\x1bchatto/admin/v1/roles.proto\x1a\x1fgoogle/protobuf/timestamp.proto"\x80\x05\n\x0bAdminMember\x12\x14\n\x05roles\x18\x05 \x03(\tR\x05roles\x129\n\ncreated_at\x18\x06 \x01(\x0b2\x1a.google.protobuf.TimestampR\tcreatedAt\x12,\n\x12has_verified_email\x18\x08 \x01(\x08R\x10hasVerifiedEmail\x12\'\n\x0fverified_emails\x18\t \x03(\tR\x0everifiedEmails\x129\n\x19viewer_can_delete_account\x18\n \x01(\x08R\x16viewerCanDeleteAccount\x12F\n\x11last_login_change\x18\x0b \x01(\x0b2\x1a.google.protobuf.TimestampR\x0flastLoginChange\x12\'\n\x04user\x18\x0c \x01(\x0b2\x13.chatto.api.v1.UserR\x04user\x129\n\x16primary_verified_email\x18\r \x01(\tH\x00R\x14primaryVerifiedEmail\x88\x01\x01\x12 \n\x0bdeactivated\x18\x0e \x01(\x08R\x0bdeactivated\x12H\n\x1eviewer_can_change_deactivation\x18\x0f \x01(\x08H\x01R\x1bviewerCanChangeDeactivation\x88\x01\x01B\x19\n\x17_primary_verified_emailB!\n\x1f_viewer_can_change_deactivationJ\x04\x08\x01\x10\x05J\x04\x08\x07\x10\x08R\x02idR\x05loginR\x0cdisplay_nameR\navatar_urlR\x07deleted"w\n\x12ListMembersRequest\x12\x16\n\x06search\x18\x01 \x01(\tR\x06search\x12.\n\x04page\x18\x04 \x01(\x0b2\x1a.chatto.api.v1.PageRequestR\x04pageJ\x04\x08\x02\x10\x03J\x04\x08\x03\x10\x04R\x05limitR\x06offset"\x8a\x01\n\x13ListMembersResponse\x12+\n\x04page\x18\x05 \x01(\x0b2\x17.chatto.api.v1.PageInfoR\x04page\x12\x19\n\x08user_ids\x18\x06 \x03(\tR\x07userIdsJ\x04\x08\x01\x10\x05R\x07membersR\x05rolesR\x0btotal_countR\x08has_more"a\n\x10GetMemberRequest\x12"\n\x07user_id\x18\x01 \x01(\tH\x00R\x06userIdB\x07\xbaH\x04r\x02\x10\x01\x12\x1f\n\x05login\x18\x02 \x01(\tH\x00R\x05loginB\x07\xbaH\x04r\x02\x10\x01B\x08\n\x06target"\x97\x04\n\x11GetMemberResponse\x124\n\x06member\x18\x01 \x01(\x0b2\x1c.chatto.admin.v1.AdminMemberR\x06member\x120\n\x05roles\x18\x02 \x03(\x0b2\x1a.chatto.admin.v1.AdminRoleR\x05roles\x123\n\x15available_permissions\x18\x03 \x03(\tR\x14availablePermissions\x125\n\x17viewer_can_assign_roles\x18\x04 \x01(\x08R\x14viewerCanAssignRoles\x125\n\x17viewer_can_manage_roles\x18\x05 \x01(\x08R\x14viewerCanManageRoles\x12J\n"viewer_can_manage_user_permissions\x18\x06 \x01(\x08R\x1eviewerCanManageUserPermissions\x122\n\x15assignable_role_names\x18\x07 \x03(\tR\x13assignableRoleNames\x120\n\x14revocable_role_names\x18\x08 \x03(\tR\x12revocableRoleNames\x12E\n\x1frole_assignment_limits_enforced\x18\t \x01(\x08R\x1croleAssignmentLimitsEnforced"E\n\x16BatchGetMembersRequest\x12+\n\x08user_ids\x18\x01 \x03(\tR\x07userIdsB\x10\xbaH\r\x92\x01\n\x08\x01\x10d"\x04r\x02\x10\x01"|\n\x17BatchGetMembersResponse\x126\n\x07members\x18\x01 \x03(\x0b2\x1c.chatto.admin.v1.AdminMemberR\x07members\x12)\n\x05roles\x18\x02 \x03(\x0b2\x13.chatto.api.v1.RoleR\x05roles"\xb3\x01\n\x13UserRoleAssignments\x12\x17\n\x07user_id\x18\x01 \x01(\tR\x06userId\x12\x1d\n\nrole_names\x18\x02 \x03(\tR\troleNames\x122\n\x15assignable_role_names\x18\x03 \x03(\tR\x13assignableRoleNames\x120\n\x14revocable_role_names\x18\x04 \x03(\tR\x12revocableRoleNames"A\n\x1dGetUserRoleAssignmentsRequest\x12 \n\x07user_id\x18\x01 \x01(\tR\x06userIdB\x07\xbaH\x04r\x02\x10\x01"h\n\x1eGetUserRoleAssignmentsResponse\x12F\n\x0bassignments\x18\x01 \x01(\x0b2$.chatto.admin.v1.UserRoleAssignmentsR\x0bassignments"[\n\x11AssignRoleRequest\x12 \n\x07user_id\x18\x01 \x01(\tR\x06userIdB\x07\xbaH\x04r\x02\x10\x01\x12$\n\trole_name\x18\x02 \x01(\tR\x08roleNameB\x07\xbaH\x04r\x02\x10\x01"Z\n\x12AssignRoleResponse\x124\n\x06member\x18\x02 \x01(\x0b2\x1c.chatto.admin.v1.AdminMemberR\x06memberJ\x04\x08\x01\x10\x02R\x08assigned"[\n\x11RevokeRoleRequest\x12 \n\x07user_id\x18\x01 \x01(\tR\x06userIdB\x07\xbaH\x04r\x02\x10\x01\x12$\n\trole_name\x18\x02 \x01(\tR\x08roleNameB\x07\xbaH\x04r\x02\x10\x01"Y\n\x12RevokeRoleResponse\x124\n\x06member\x18\x02 \x01(\x0b2\x1c.chatto.admin.v1.AdminMemberR\x06memberJ\x04\x08\x01\x10\x02R\x07revoked"e\n\x19ChangeUserPasswordRequest\x12 \n\x07user_id\x18\x01 \x01(\tR\x06userIdB\x07\xbaH\x04r\x02\x10\x01\x12&\n\x08password\x18\x02 \x01(\tR\x08passwordB\n\xbaH\x07r\x05\x10\x08\x18\x80\x01"R\n\x1aChangeUserPasswordResponse\x124\n\x06member\x18\x01 \x01(\x0b2\x1c.chatto.admin.v1.AdminMemberR\x06member"@\n\x1cClearUsernameCooldownRequest\x12 \n\x07user_id\x18\x01 \x01(\tR\x06userIdB\x07\xbaH\x04r\x02\x10\x01".\n\x1dClearUsernameCooldownResponseJ\x04\x08\x01\x10\x02R\x07cleared"M\n\x11DeleteUserRequest\x12 \n\x07user_id\x18\x01 \x01(\tR\x06userIdB\x07\xbaH\x04r\x02\x10\x01J\x04\x08\x02\x10\x03R\x10current_password"#\n\x12DeleteUserResponseJ\x04\x08\x01\x10\x02R\x07deleted"_\n\x19SetUserDeactivatedRequest\x12 \n\x07user_id\x18\x01 \x01(\tR\x06userIdB\x07\xbaH\x04r\x02\x10\x01\x12 \n\x0bdeactivated\x18\x02 \x01(\x08R\x0bdeactivated"R\n\x1aSetUserDeactivatedResponse\x124\n\x06member\x18\x01 \x01(\x0b2\x1c.chatto.admin.v1.AdminMemberR\x06member2\xfc\x07\n\x10AdminUserService\x12X\n\x0bListMembers\x12#.chatto.admin.v1.ListMembersRequest\x1a$.chatto.admin.v1.ListMembersResponse\x12R\n\tGetMember\x12!.chatto.admin.v1.GetMemberRequest\x1a".chatto.admin.v1.GetMemberResponse\x12d\n\x0fBatchGetMembers\x12\'.chatto.admin.v1.BatchGetMembersRequest\x1a(.chatto.admin.v1.BatchGetMembersResponse\x12y\n\x16GetUserRoleAssignments\x12..chatto.admin.v1.GetUserRoleAssignmentsRequest\x1a/.chatto.admin.v1.GetUserRoleAssignmentsResponse\x12U\n\nAssignRole\x12".chatto.admin.v1.AssignRoleRequest\x1a#.chatto.admin.v1.AssignRoleResponse\x12U\n\nRevokeRole\x12".chatto.admin.v1.RevokeRoleRequest\x1a#.chatto.admin.v1.RevokeRoleResponse\x12m\n\x12ChangeUserPassword\x12*.chatto.admin.v1.ChangeUserPasswordRequest\x1a+.chatto.admin.v1.ChangeUserPasswordResponse\x12v\n\x15ClearUsernameCooldown\x12-.chatto.admin.v1.ClearUsernameCooldownRequest\x1a..chatto.admin.v1.ClearUsernameCooldownResponse\x12U\n\nDeleteUser\x12".chatto.admin.v1.DeleteUserRequest\x1a#.chatto.admin.v1.DeleteUserResponse\x12m\n\x12SetUserDeactivated\x12*.chatto.admin.v1.SetUserDeactivatedRequest\x1a+.chatto.admin.v1.SetUserDeactivatedResponseB\x81\x01\n\x13com.chatto.admin.v1B\x0cMembersProtoP\x01\xa2\x02\x03CAX\xaa\x02\x0fChatto.Admin.V1\xca\x02\x0fChatto\\Admin\\V1\xe2\x02\x1bChatto\\Admin\\V1\\GPBMetadata\xea\x02\x11Chatto::Admin::V1b\x06proto3',
     [
         validate_pb.desc(),
         pagination_pb.desc(),
@@ -744,6 +953,9 @@ _DESC = file_desc(
         "GetMemberResponse": GetMemberResponse,
         "BatchGetMembersRequest": BatchGetMembersRequest,
         "BatchGetMembersResponse": BatchGetMembersResponse,
+        "UserRoleAssignments": UserRoleAssignments,
+        "GetUserRoleAssignmentsRequest": GetUserRoleAssignmentsRequest,
+        "GetUserRoleAssignmentsResponse": GetUserRoleAssignmentsResponse,
         "AssignRoleRequest": AssignRoleRequest,
         "AssignRoleResponse": AssignRoleResponse,
         "RevokeRoleRequest": RevokeRoleRequest,
@@ -754,6 +966,8 @@ _DESC = file_desc(
         "ClearUsernameCooldownResponse": ClearUsernameCooldownResponse,
         "DeleteUserRequest": DeleteUserRequest,
         "DeleteUserResponse": DeleteUserResponse,
+        "SetUserDeactivatedRequest": SetUserDeactivatedRequest,
+        "SetUserDeactivatedResponse": SetUserDeactivatedResponse,
     },
 )
 

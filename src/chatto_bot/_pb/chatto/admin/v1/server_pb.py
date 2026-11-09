@@ -20,14 +20,78 @@ if TYPE_CHECKING:
     from protobuf.wkt import FieldMask
 
     from ...api.v1.common_pb import ImageUpload
-    from ...api.v1.server_pb import ServerPublicProfile
+    from ...api.v1.server_pb import AccountCreationPolicy, ServerPublicProfile
 
 
-_ServerConfigFields: TypeAlias = Literal["server_name", "description", "motd", "welcome_message"]
+_RegistrationSettingsFields: TypeAlias = Literal["admission"]
+
+class RegistrationSettings(Message[_RegistrationSettingsFields]):
+    """
+    Account creation settings. Admission applies to direct signup and new SSO accounts.
+
+    ```proto
+    message chatto.admin.v1.RegistrationSettings
+    ```
+
+    Attributes:
+        admission:
+            Effective policy. OPEN permits signup without an invitation.
+
+            ```proto
+            chatto.api.v1.AccountCreationPolicy admission = 1;
+            ```
+    """
+
+    __slots__ = ("admission",)
+
+    if TYPE_CHECKING:
+
+        def __init__(
+            self,
+            *,
+            admission: AccountCreationPolicy | None = None,
+        ) -> None:
+            pass
+
+        admission: AccountCreationPolicy
+
+_RegistrationSettingsUpdateFields: TypeAlias = Literal["admission"]
+
+class RegistrationSettingsUpdate(Message[_RegistrationSettingsUpdateFields]):
+    """
+    Partial registration update. Unselected fields stay unchanged.
+
+    ```proto
+    message chatto.admin.v1.RegistrationSettingsUpdate
+    ```
+
+    Attributes:
+        admission:
+            Unspecified or a selected absent value resets admission to OPEN.
+
+            ```proto
+            optional chatto.api.v1.AccountCreationPolicy admission = 1;
+            ```
+    """
+
+    __slots__ = ("admission",)
+
+    if TYPE_CHECKING:
+
+        def __init__(
+            self,
+            *,
+            admission: AccountCreationPolicy | None = None,
+        ) -> None:
+            pass
+
+        admission: AccountCreationPolicy
+
+_ServerConfigFields: TypeAlias = Literal["server_name", "description", "motd", "welcome_message", "registration"]
 
 class ServerConfig(Message[_ServerConfigFields]):
     """
-    Runtime-editable server profile settings.
+    Runtime-editable server settings.
 
     ```proto
     message chatto.admin.v1.ServerConfig
@@ -58,9 +122,15 @@ class ServerConfig(Message[_ServerConfigFields]):
             ```proto
             string welcome_message = 4;
             ```
+        registration:
+            Settings for new self-service accounts.
+
+            ```proto
+            optional chatto.admin.v1.RegistrationSettings registration = 5;
+            ```
     """
 
-    __slots__ = ("server_name", "description", "motd", "welcome_message")
+    __slots__ = ("server_name", "description", "motd", "welcome_message", "registration")
 
     if TYPE_CHECKING:
 
@@ -71,6 +141,7 @@ class ServerConfig(Message[_ServerConfigFields]):
             description: str = "",
             motd: str = "",
             welcome_message: str = "",
+            registration: RegistrationSettings | None = None,
         ) -> None:
             pass
 
@@ -78,12 +149,13 @@ class ServerConfig(Message[_ServerConfigFields]):
         description: str
         motd: str
         welcome_message: str
+        registration: RegistrationSettings | None
 
 _GetServerConfigRequestFields: TypeAlias = NoReturn
 
 class GetServerConfigRequest(Message[_GetServerConfigRequestFields]):
     """
-    Request server profile settings.
+    Request runtime-editable server settings; requires server.manage.
 
     ```proto
     message chatto.admin.v1.GetServerConfigRequest
@@ -103,7 +175,7 @@ _GetServerConfigResponseFields: TypeAlias = Literal["config", "public_profile"]
 
 class GetServerConfigResponse(Message[_GetServerConfigResponseFields]):
     """
-    Server profile settings plus effective public branding.
+    Server settings plus effective public branding.
 
     ```proto
     message chatto.admin.v1.GetServerConfigResponse
@@ -111,7 +183,7 @@ class GetServerConfigResponse(Message[_GetServerConfigResponseFields]):
 
     Attributes:
         config:
-            Runtime-editable server profile settings.
+            Runtime-editable server settings.
 
             ```proto
             optional chatto.admin.v1.ServerConfig config = 1;
@@ -139,11 +211,11 @@ class GetServerConfigResponse(Message[_GetServerConfigResponseFields]):
         config: ServerConfig | None
         public_profile: ServerPublicProfile | None
 
-_UpdateServerConfigRequestFields: TypeAlias = Literal["server_name", "description", "motd", "welcome_message", "update_mask"]
+_UpdateServerConfigRequestFields: TypeAlias = Literal["server_name", "description", "motd", "welcome_message", "registration", "update_mask"]
 
 class UpdateServerConfigRequest(Message[_UpdateServerConfigRequestFields]):
     """
-    Request to update runtime-editable server profile settings.
+    Request to update runtime-editable server settings; requires server.manage.
 
     ```proto
     message chatto.admin.v1.UpdateServerConfigRequest
@@ -176,8 +248,14 @@ class UpdateServerConfigRequest(Message[_UpdateServerConfigRequestFields]):
             ```proto
             optional string welcome_message = 4;
             ```
+        registration:
+            Partial account creation settings; requires server.manage.
+
+            ```proto
+            optional chatto.admin.v1.RegistrationSettingsUpdate registration = 6;
+            ```
         update_mask:
-            Editable fields to apply or reset: server_name, description, motd, welcome_message.
+            Editable fields to apply or reset: server_name, description, motd, welcome_message, registration.admission.
             Omit to infer populated fields; * selects all editable fields. An explicit
             empty mask is invalid. Unselected values are ignored. Selected absent values
             reset the field to its default, subject to field validation.
@@ -187,7 +265,7 @@ class UpdateServerConfigRequest(Message[_UpdateServerConfigRequestFields]):
             ```
     """
 
-    __slots__ = ("server_name", "description", "motd", "welcome_message", "update_mask")
+    __slots__ = ("server_name", "description", "motd", "welcome_message", "registration", "update_mask")
 
     if TYPE_CHECKING:
 
@@ -198,6 +276,7 @@ class UpdateServerConfigRequest(Message[_UpdateServerConfigRequestFields]):
             description: str | None = None,
             motd: str | None = None,
             welcome_message: str | None = None,
+            registration: RegistrationSettingsUpdate | None = None,
             update_mask: FieldMask | None = None,
         ) -> None:
             pass
@@ -206,13 +285,14 @@ class UpdateServerConfigRequest(Message[_UpdateServerConfigRequestFields]):
         description: str
         motd: str
         welcome_message: str
+        registration: RegistrationSettingsUpdate | None
         update_mask: FieldMask | None
 
 _UpdateServerConfigResponseFields: TypeAlias = Literal["public_profile", "config"]
 
 class UpdateServerConfigResponse(Message[_UpdateServerConfigResponseFields]):
     """
-    Result of updating runtime-editable server profile settings.
+    Result of updating runtime-editable server settings.
 
     ```proto
     message chatto.admin.v1.UpdateServerConfigResponse
@@ -226,7 +306,7 @@ class UpdateServerConfigResponse(Message[_UpdateServerConfigResponseFields]):
             optional chatto.api.v1.ServerPublicProfile public_profile = 3;
             ```
         config:
-            Updated runtime-editable server profile settings.
+            Updated runtime-editable server settings.
 
             ```proto
             optional chatto.admin.v1.ServerConfig config = 2;
@@ -969,7 +1049,7 @@ class DeleteNeighborResponse(Message[_DeleteNeighborResponseFields]):
 
 
 _DESC = file_desc(
-    b'\n\x1cchatto/admin/v1/server.proto\x12\x0fchatto.admin.v1\x1a google/protobuf/field_mask.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1achatto/api/v1/common.proto\x1a\x1achatto/api/v1/server.proto"\x8e\x01\n\x0cServerConfig\x12\x1f\n\x0bserver_name\x18\x01 \x01(\tR\nserverName\x12 \n\x0bdescription\x18\x02 \x01(\tR\x0bdescription\x12\x12\n\x04motd\x18\x03 \x01(\tR\x04motd\x12\'\n\x0fwelcome_message\x18\x04 \x01(\tR\x0ewelcomeMessage"\x18\n\x16GetServerConfigRequest"\xaa\x01\n\x17GetServerConfigResponse\x125\n\x06config\x18\x01 \x01(\x0b2\x1d.chatto.admin.v1.ServerConfigR\x06config\x12I\n\x0epublic_profile\x18\x03 \x01(\x0b2".chatto.api.v1.ServerPublicProfileR\rpublicProfileJ\x04\x08\x02\x10\x03R\x07profile"\xd0\x02\n\x19UpdateServerConfigRequest\x12-\n\x0bserver_name\x18\x01 \x01(\tH\x00R\nserverNameB\x07\xbaH\x04r\x02\x18P\x88\x01\x01\x12/\n\x0bdescription\x18\x02 \x01(\tH\x01R\x0bdescriptionB\x08\xbaH\x05r\x03\x18\xf4\x03\x88\x01\x01\x12!\n\x04motd\x18\x03 \x01(\tH\x02R\x04motdB\x08\xbaH\x05r\x03\x18\xe8\x07\x88\x01\x01\x126\n\x0fwelcome_message\x18\x04 \x01(\tH\x03R\x0ewelcomeMessageB\x08\xbaH\x05r\x03\x18\x90N\x88\x01\x01\x12;\n\x0bupdate_mask\x18\x05 \x01(\x0b2\x1a.google.protobuf.FieldMaskR\nupdateMaskB\x0e\n\x0c_server_nameB\x0e\n\x0c_descriptionB\x07\n\x05_motdB\x12\n\x10_welcome_message"\xad\x01\n\x1aUpdateServerConfigResponse\x12I\n\x0epublic_profile\x18\x03 \x01(\x0b2".chatto.api.v1.ServerPublicProfileR\rpublicProfile\x125\n\x06config\x18\x02 \x01(\x0b2\x1d.chatto.admin.v1.ServerConfigR\x06configJ\x04\x08\x01\x10\x02R\x07profile"i\n\x17UploadServerLogoRequest\x120\n\x05image\x18\x04 \x01(\x0b2\x1a.chatto.api.v1.ImageUploadR\x05imageJ\x04\x08\x01\x10\x04R\x08filenameR\x0ccontent_type"t\n\x18UploadServerLogoResponse\x12I\n\x0epublic_profile\x18\x02 \x01(\x0b2".chatto.api.v1.ServerPublicProfileR\rpublicProfileJ\x04\x08\x01\x10\x02R\x07profile"\x19\n\x17DeleteServerLogoRequest"t\n\x18DeleteServerLogoResponse\x12I\n\x0epublic_profile\x18\x02 \x01(\x0b2".chatto.api.v1.ServerPublicProfileR\rpublicProfileJ\x04\x08\x01\x10\x02R\x07profile"k\n\x19UploadServerBannerRequest\x120\n\x05image\x18\x04 \x01(\x0b2\x1a.chatto.api.v1.ImageUploadR\x05imageJ\x04\x08\x01\x10\x04R\x08filenameR\x0ccontent_type"v\n\x1aUploadServerBannerResponse\x12I\n\x0epublic_profile\x18\x02 \x01(\x0b2".chatto.api.v1.ServerPublicProfileR\rpublicProfileJ\x04\x08\x01\x10\x02R\x07profile"\x1b\n\x19DeleteServerBannerRequest"v\n\x1aDeleteServerBannerResponse\x12I\n\x0epublic_profile\x18\x02 \x01(\x0b2".chatto.api.v1.ServerPublicProfileR\rpublicProfileJ\x04\x08\x01\x10\x02R\x07profile" \n\x1eGetServerSecurityConfigRequest"N\n\x1fGetServerSecurityConfigResponse\x12+\n\x11blocked_usernames\x18\x01 \x03(\tR\x10blockedUsernames"\x94\x01\n\x1dUpdateBlockedUsernamesRequest\x126\n\x11blocked_usernames\x18\x01 \x03(\tR\x10blockedUsernamesB\t\xbaH\x06\x92\x01\x03\x10\xe8\x07\x12;\n\x0bupdate_mask\x18\x02 \x01(\x0b2\x1a.google.protobuf.FieldMaskR\nupdateMask"M\n\x1eUpdateBlockedUsernamesResponse\x12+\n\x11blocked_usernames\x18\x01 \x03(\tR\x10blockedUsernames"a\n\x08Neighbor\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n\x06origin\x18\x02 \x01(\tR\x06origin\x12\x1a\n\x08revision\x18\x03 \x01(\tR\x08revisionJ\x04\x08\x04\x10\x05R\x0btestimonial"\x16\n\x14ListNeighborsRequest"P\n\x15ListNeighborsResponse\x127\n\tneighbors\x18\x01 \x03(\x0b2\x19.chatto.admin.v1.NeighborR\tneighbors"@\n\x12GetNeighborRequest\x12*\n\x0bneighbor_id\x18\x01 \x01(\tR\nneighborIdB\t\xbaH\x06r\x04\x10\x01\x18@"L\n\x13GetNeighborResponse\x125\n\x08neighbor\x18\x01 \x01(\x0b2\x19.chatto.admin.v1.NeighborR\x08neighbor"N\n\x15CreateNeighborRequest\x12"\n\x06origin\x18\x01 \x01(\tR\x06originB\n\xbaH\x07r\x05\x10\x01\x18\x80\x10J\x04\x08\x02\x10\x03R\x0btestimonial"O\n\x16CreateNeighborResponse\x125\n\x08neighbor\x18\x01 \x01(\x0b2\x19.chatto.admin.v1.NeighborR\x08neighbor"\xde\x01\n\x15UpdateNeighborRequest\x12*\n\x0bneighbor_id\x18\x01 \x01(\tR\nneighborIdB\t\xbaH\x06r\x04\x10\x01\x18@\x12"\n\x06origin\x18\x02 \x01(\tR\x06originB\n\xbaH\x07r\x05\x10\x01\x18\x80\x10\x12%\n\x08revision\x18\x03 \x01(\tR\x08revisionB\t\xbaH\x06r\x04\x10\x01\x18@\x12;\n\x0bupdate_mask\x18\x05 \x01(\x0b2\x1a.google.protobuf.FieldMaskR\nupdateMaskJ\x04\x08\x04\x10\x05R\x0btestimonial"O\n\x16UpdateNeighborResponse\x125\n\x08neighbor\x18\x01 \x01(\x0b2\x19.chatto.admin.v1.NeighborR\x08neighbor"j\n\x15DeleteNeighborRequest\x12*\n\x0bneighbor_id\x18\x01 \x01(\tR\nneighborIdB\t\xbaH\x06r\x04\x10\x01\x18@\x12%\n\x08revision\x18\x02 \x01(\tR\x08revisionB\t\xbaH\x06r\x04\x10\x01\x18@"\x18\n\x16DeleteNeighborResponse2\xf5\n\n\x12AdminServerService\x12d\n\x0fGetServerConfig\x12\'.chatto.admin.v1.GetServerConfigRequest\x1a(.chatto.admin.v1.GetServerConfigResponse\x12m\n\x12UpdateServerConfig\x12*.chatto.admin.v1.UpdateServerConfigRequest\x1a+.chatto.admin.v1.UpdateServerConfigResponse\x12g\n\x10UploadServerLogo\x12(.chatto.admin.v1.UploadServerLogoRequest\x1a).chatto.admin.v1.UploadServerLogoResponse\x12g\n\x10DeleteServerLogo\x12(.chatto.admin.v1.DeleteServerLogoRequest\x1a).chatto.admin.v1.DeleteServerLogoResponse\x12m\n\x12UploadServerBanner\x12*.chatto.admin.v1.UploadServerBannerRequest\x1a+.chatto.admin.v1.UploadServerBannerResponse\x12m\n\x12DeleteServerBanner\x12*.chatto.admin.v1.DeleteServerBannerRequest\x1a+.chatto.admin.v1.DeleteServerBannerResponse\x12|\n\x17GetServerSecurityConfig\x12/.chatto.admin.v1.GetServerSecurityConfigRequest\x1a0.chatto.admin.v1.GetServerSecurityConfigResponse\x12y\n\x16UpdateBlockedUsernames\x12..chatto.admin.v1.UpdateBlockedUsernamesRequest\x1a/.chatto.admin.v1.UpdateBlockedUsernamesResponse\x12^\n\rListNeighbors\x12%.chatto.admin.v1.ListNeighborsRequest\x1a&.chatto.admin.v1.ListNeighborsResponse\x12X\n\x0bGetNeighbor\x12#.chatto.admin.v1.GetNeighborRequest\x1a$.chatto.admin.v1.GetNeighborResponse\x12a\n\x0eCreateNeighbor\x12&.chatto.admin.v1.CreateNeighborRequest\x1a\'.chatto.admin.v1.CreateNeighborResponse\x12a\n\x0eUpdateNeighbor\x12&.chatto.admin.v1.UpdateNeighborRequest\x1a\'.chatto.admin.v1.UpdateNeighborResponse\x12a\n\x0eDeleteNeighbor\x12&.chatto.admin.v1.DeleteNeighborRequest\x1a\'.chatto.admin.v1.DeleteNeighborResponseB\x80\x01\n\x13com.chatto.admin.v1B\x0bServerProtoP\x01\xa2\x02\x03CAX\xaa\x02\x0fChatto.Admin.V1\xca\x02\x0fChatto\\Admin\\V1\xe2\x02\x1bChatto\\Admin\\V1\\GPBMetadata\xea\x02\x11Chatto::Admin::V1b\x06proto3',
+    b'\n\x1cchatto/admin/v1/server.proto\x12\x0fchatto.admin.v1\x1a google/protobuf/field_mask.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1achatto/api/v1/common.proto\x1a\x1achatto/api/v1/server.proto"Z\n\x14RegistrationSettings\x12B\n\tadmission\x18\x01 \x01(\x0e2$.chatto.api.v1.AccountCreationPolicyR\tadmission"}\n\x1aRegistrationSettingsUpdate\x12Q\n\tadmission\x18\x01 \x01(\x0e2$.chatto.api.v1.AccountCreationPolicyH\x00R\tadmissionB\x08\xbaH\x05\x82\x01\x02\x10\x01\x88\x01\x01B\x0c\n\n_admission"\xd9\x01\n\x0cServerConfig\x12\x1f\n\x0bserver_name\x18\x01 \x01(\tR\nserverName\x12 \n\x0bdescription\x18\x02 \x01(\tR\x0bdescription\x12\x12\n\x04motd\x18\x03 \x01(\tR\x04motd\x12\'\n\x0fwelcome_message\x18\x04 \x01(\tR\x0ewelcomeMessage\x12I\n\x0cregistration\x18\x05 \x01(\x0b2%.chatto.admin.v1.RegistrationSettingsR\x0cregistration"\x18\n\x16GetServerConfigRequest"\xaa\x01\n\x17GetServerConfigResponse\x125\n\x06config\x18\x01 \x01(\x0b2\x1d.chatto.admin.v1.ServerConfigR\x06config\x12I\n\x0epublic_profile\x18\x03 \x01(\x0b2".chatto.api.v1.ServerPublicProfileR\rpublicProfileJ\x04\x08\x02\x10\x03R\x07profile"\xa1\x03\n\x19UpdateServerConfigRequest\x12-\n\x0bserver_name\x18\x01 \x01(\tH\x00R\nserverNameB\x07\xbaH\x04r\x02\x18P\x88\x01\x01\x12/\n\x0bdescription\x18\x02 \x01(\tH\x01R\x0bdescriptionB\x08\xbaH\x05r\x03\x18\xf4\x03\x88\x01\x01\x12!\n\x04motd\x18\x03 \x01(\tH\x02R\x04motdB\x08\xbaH\x05r\x03\x18\xe8\x07\x88\x01\x01\x126\n\x0fwelcome_message\x18\x04 \x01(\tH\x03R\x0ewelcomeMessageB\x08\xbaH\x05r\x03\x18\x90N\x88\x01\x01\x12O\n\x0cregistration\x18\x06 \x01(\x0b2+.chatto.admin.v1.RegistrationSettingsUpdateR\x0cregistration\x12;\n\x0bupdate_mask\x18\x05 \x01(\x0b2\x1a.google.protobuf.FieldMaskR\nupdateMaskB\x0e\n\x0c_server_nameB\x0e\n\x0c_descriptionB\x07\n\x05_motdB\x12\n\x10_welcome_message"\xad\x01\n\x1aUpdateServerConfigResponse\x12I\n\x0epublic_profile\x18\x03 \x01(\x0b2".chatto.api.v1.ServerPublicProfileR\rpublicProfile\x125\n\x06config\x18\x02 \x01(\x0b2\x1d.chatto.admin.v1.ServerConfigR\x06configJ\x04\x08\x01\x10\x02R\x07profile"i\n\x17UploadServerLogoRequest\x120\n\x05image\x18\x04 \x01(\x0b2\x1a.chatto.api.v1.ImageUploadR\x05imageJ\x04\x08\x01\x10\x04R\x08filenameR\x0ccontent_type"t\n\x18UploadServerLogoResponse\x12I\n\x0epublic_profile\x18\x02 \x01(\x0b2".chatto.api.v1.ServerPublicProfileR\rpublicProfileJ\x04\x08\x01\x10\x02R\x07profile"\x19\n\x17DeleteServerLogoRequest"t\n\x18DeleteServerLogoResponse\x12I\n\x0epublic_profile\x18\x02 \x01(\x0b2".chatto.api.v1.ServerPublicProfileR\rpublicProfileJ\x04\x08\x01\x10\x02R\x07profile"k\n\x19UploadServerBannerRequest\x120\n\x05image\x18\x04 \x01(\x0b2\x1a.chatto.api.v1.ImageUploadR\x05imageJ\x04\x08\x01\x10\x04R\x08filenameR\x0ccontent_type"v\n\x1aUploadServerBannerResponse\x12I\n\x0epublic_profile\x18\x02 \x01(\x0b2".chatto.api.v1.ServerPublicProfileR\rpublicProfileJ\x04\x08\x01\x10\x02R\x07profile"\x1b\n\x19DeleteServerBannerRequest"v\n\x1aDeleteServerBannerResponse\x12I\n\x0epublic_profile\x18\x02 \x01(\x0b2".chatto.api.v1.ServerPublicProfileR\rpublicProfileJ\x04\x08\x01\x10\x02R\x07profile" \n\x1eGetServerSecurityConfigRequest"N\n\x1fGetServerSecurityConfigResponse\x12+\n\x11blocked_usernames\x18\x01 \x03(\tR\x10blockedUsernames"\x94\x01\n\x1dUpdateBlockedUsernamesRequest\x126\n\x11blocked_usernames\x18\x01 \x03(\tR\x10blockedUsernamesB\t\xbaH\x06\x92\x01\x03\x10\xe8\x07\x12;\n\x0bupdate_mask\x18\x02 \x01(\x0b2\x1a.google.protobuf.FieldMaskR\nupdateMask"M\n\x1eUpdateBlockedUsernamesResponse\x12+\n\x11blocked_usernames\x18\x01 \x03(\tR\x10blockedUsernames"a\n\x08Neighbor\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n\x06origin\x18\x02 \x01(\tR\x06origin\x12\x1a\n\x08revision\x18\x03 \x01(\tR\x08revisionJ\x04\x08\x04\x10\x05R\x0btestimonial"\x16\n\x14ListNeighborsRequest"P\n\x15ListNeighborsResponse\x127\n\tneighbors\x18\x01 \x03(\x0b2\x19.chatto.admin.v1.NeighborR\tneighbors"@\n\x12GetNeighborRequest\x12*\n\x0bneighbor_id\x18\x01 \x01(\tR\nneighborIdB\t\xbaH\x06r\x04\x10\x01\x18@"L\n\x13GetNeighborResponse\x125\n\x08neighbor\x18\x01 \x01(\x0b2\x19.chatto.admin.v1.NeighborR\x08neighbor"N\n\x15CreateNeighborRequest\x12"\n\x06origin\x18\x01 \x01(\tR\x06originB\n\xbaH\x07r\x05\x10\x01\x18\x80\x10J\x04\x08\x02\x10\x03R\x0btestimonial"O\n\x16CreateNeighborResponse\x125\n\x08neighbor\x18\x01 \x01(\x0b2\x19.chatto.admin.v1.NeighborR\x08neighbor"\xde\x01\n\x15UpdateNeighborRequest\x12*\n\x0bneighbor_id\x18\x01 \x01(\tR\nneighborIdB\t\xbaH\x06r\x04\x10\x01\x18@\x12"\n\x06origin\x18\x02 \x01(\tR\x06originB\n\xbaH\x07r\x05\x10\x01\x18\x80\x10\x12%\n\x08revision\x18\x03 \x01(\tR\x08revisionB\t\xbaH\x06r\x04\x10\x01\x18@\x12;\n\x0bupdate_mask\x18\x05 \x01(\x0b2\x1a.google.protobuf.FieldMaskR\nupdateMaskJ\x04\x08\x04\x10\x05R\x0btestimonial"O\n\x16UpdateNeighborResponse\x125\n\x08neighbor\x18\x01 \x01(\x0b2\x19.chatto.admin.v1.NeighborR\x08neighbor"j\n\x15DeleteNeighborRequest\x12*\n\x0bneighbor_id\x18\x01 \x01(\tR\nneighborIdB\t\xbaH\x06r\x04\x10\x01\x18@\x12%\n\x08revision\x18\x02 \x01(\tR\x08revisionB\t\xbaH\x06r\x04\x10\x01\x18@"\x18\n\x16DeleteNeighborResponse2\xf5\n\n\x12AdminServerService\x12d\n\x0fGetServerConfig\x12\'.chatto.admin.v1.GetServerConfigRequest\x1a(.chatto.admin.v1.GetServerConfigResponse\x12m\n\x12UpdateServerConfig\x12*.chatto.admin.v1.UpdateServerConfigRequest\x1a+.chatto.admin.v1.UpdateServerConfigResponse\x12g\n\x10UploadServerLogo\x12(.chatto.admin.v1.UploadServerLogoRequest\x1a).chatto.admin.v1.UploadServerLogoResponse\x12g\n\x10DeleteServerLogo\x12(.chatto.admin.v1.DeleteServerLogoRequest\x1a).chatto.admin.v1.DeleteServerLogoResponse\x12m\n\x12UploadServerBanner\x12*.chatto.admin.v1.UploadServerBannerRequest\x1a+.chatto.admin.v1.UploadServerBannerResponse\x12m\n\x12DeleteServerBanner\x12*.chatto.admin.v1.DeleteServerBannerRequest\x1a+.chatto.admin.v1.DeleteServerBannerResponse\x12|\n\x17GetServerSecurityConfig\x12/.chatto.admin.v1.GetServerSecurityConfigRequest\x1a0.chatto.admin.v1.GetServerSecurityConfigResponse\x12y\n\x16UpdateBlockedUsernames\x12..chatto.admin.v1.UpdateBlockedUsernamesRequest\x1a/.chatto.admin.v1.UpdateBlockedUsernamesResponse\x12^\n\rListNeighbors\x12%.chatto.admin.v1.ListNeighborsRequest\x1a&.chatto.admin.v1.ListNeighborsResponse\x12X\n\x0bGetNeighbor\x12#.chatto.admin.v1.GetNeighborRequest\x1a$.chatto.admin.v1.GetNeighborResponse\x12a\n\x0eCreateNeighbor\x12&.chatto.admin.v1.CreateNeighborRequest\x1a\'.chatto.admin.v1.CreateNeighborResponse\x12a\n\x0eUpdateNeighbor\x12&.chatto.admin.v1.UpdateNeighborRequest\x1a\'.chatto.admin.v1.UpdateNeighborResponse\x12a\n\x0eDeleteNeighbor\x12&.chatto.admin.v1.DeleteNeighborRequest\x1a\'.chatto.admin.v1.DeleteNeighborResponseB\x80\x01\n\x13com.chatto.admin.v1B\x0bServerProtoP\x01\xa2\x02\x03CAX\xaa\x02\x0fChatto.Admin.V1\xca\x02\x0fChatto\\Admin\\V1\xe2\x02\x1bChatto\\Admin\\V1\\GPBMetadata\xea\x02\x11Chatto::Admin::V1b\x06proto3',
     [
         field_mask_pb.desc(),
         validate_pb.desc(),
@@ -977,6 +1057,8 @@ _DESC = file_desc(
         server_pb.desc(),
     ],
     {
+        "RegistrationSettings": RegistrationSettings,
+        "RegistrationSettingsUpdate": RegistrationSettingsUpdate,
         "ServerConfig": ServerConfig,
         "GetServerConfigRequest": GetServerConfigRequest,
         "GetServerConfigResponse": GetServerConfigResponse,

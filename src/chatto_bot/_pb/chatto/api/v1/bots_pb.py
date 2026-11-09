@@ -450,7 +450,7 @@ _CreateBotRequestFields: TypeAlias = Literal["login", "display_name", "api_key_n
 
 class CreateBotRequest(Message[_CreateBotRequestFields]):
     """
-    Request creation of a bot owned by the authenticated human caller.
+    Request creation of a bot owned by the human caller or a bot caller's human owner.
 
     ```proto
     message chatto.api.v1.CreateBotRequest

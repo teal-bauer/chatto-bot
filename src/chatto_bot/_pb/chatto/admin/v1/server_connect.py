@@ -34,14 +34,14 @@ class AdminServerService(Protocol):
     """
     async def get_server_config(self, request: GetServerConfigRequest, ctx: RequestContext[GetServerConfigRequest, GetServerConfigResponse], /) -> GetServerConfigResponse:
         """
-        Gets runtime-editable server profile settings. This RPC requires
+        Gets runtime-editable server settings. This RPC requires
         server.manage.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
     async def update_server_config(self, request: UpdateServerConfigRequest, ctx: RequestContext[UpdateServerConfigRequest, UpdateServerConfigResponse], /) -> UpdateServerConfigResponse:
         """
-        Updates runtime-editable server profile settings. This RPC requires
+        Updates runtime-editable server settings. This RPC requires
         server.manage.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
@@ -290,7 +290,7 @@ class AdminServerServiceClient(ConnectClient):
         timeout_ms: int | None = None,
     ) -> GetServerConfigResponse:
         """
-        Gets runtime-editable server profile settings. This RPC requires
+        Gets runtime-editable server settings. This RPC requires
         server.manage.
         """
         return await self.execute_unary(
@@ -314,7 +314,7 @@ class AdminServerServiceClient(ConnectClient):
         timeout_ms: int | None = None,
     ) -> UpdateServerConfigResponse:
         """
-        Updates runtime-editable server profile settings. This RPC requires
+        Updates runtime-editable server settings. This RPC requires
         server.manage.
         """
         return await self.execute_unary(
@@ -594,14 +594,14 @@ class AdminServerServiceSync(Protocol):
     """
     def get_server_config(self, request: GetServerConfigRequest, ctx: RequestContext[GetServerConfigRequest, GetServerConfigResponse], /) -> GetServerConfigResponse:
         """
-        Gets runtime-editable server profile settings. This RPC requires
+        Gets runtime-editable server settings. This RPC requires
         server.manage.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
     def update_server_config(self, request: UpdateServerConfigRequest, ctx: RequestContext[UpdateServerConfigRequest, UpdateServerConfigResponse], /) -> UpdateServerConfigResponse:
         """
-        Updates runtime-editable server profile settings. This RPC requires
+        Updates runtime-editable server settings. This RPC requires
         server.manage.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
@@ -848,7 +848,7 @@ class AdminServerServiceClientSync(ConnectClientSync):
         timeout_ms: int | None = None,
     ) -> GetServerConfigResponse:
         """
-        Gets runtime-editable server profile settings. This RPC requires
+        Gets runtime-editable server settings. This RPC requires
         server.manage.
         """
         return self.execute_unary(
@@ -871,7 +871,7 @@ class AdminServerServiceClientSync(ConnectClientSync):
         timeout_ms: int | None = None,
     ) -> UpdateServerConfigResponse:
         """
-        Updates runtime-editable server profile settings. This RPC requires
+        Updates runtime-editable server settings. This RPC requires
         server.manage.
         """
         return self.execute_unary(

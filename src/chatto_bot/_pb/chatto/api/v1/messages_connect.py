@@ -43,9 +43,10 @@ class MessageService(Protocol):
 
     async def fetch_link_preview(self, request: FetchLinkPreviewRequest, ctx: RequestContext[FetchLinkPreviewRequest, FetchLinkPreviewResponse], /) -> FetchLinkPreviewResponse:
         """
-        Fetches and caches metadata for a composer URL. Authentication is required
+        Fetches and caches metadata for a URL. Authentication is required
         to avoid exposing the preview fetcher as an unauthenticated network proxy.
-        Successful responses include a short-lived token accepted by CreateMessage.
+        Successful responses include a short-lived token accepted by CreateMessage,
+        unless omit_preview_token is set for a display-only read.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
@@ -331,9 +332,10 @@ class MessageServiceClient(ConnectClient):
         timeout_ms: int | None = None,
     ) -> FetchLinkPreviewResponse:
         """
-        Fetches and caches metadata for a composer URL. Authentication is required
+        Fetches and caches metadata for a URL. Authentication is required
         to avoid exposing the preview fetcher as an unauthenticated network proxy.
-        Successful responses include a short-lived token accepted by CreateMessage.
+        Successful responses include a short-lived token accepted by CreateMessage,
+        unless omit_preview_token is set for a display-only read.
         """
         return await self.execute_unary(
             request=request,
@@ -626,9 +628,10 @@ class MessageServiceSync(Protocol):
 
     def fetch_link_preview(self, request: FetchLinkPreviewRequest, ctx: RequestContext[FetchLinkPreviewRequest, FetchLinkPreviewResponse], /) -> FetchLinkPreviewResponse:
         """
-        Fetches and caches metadata for a composer URL. Authentication is required
+        Fetches and caches metadata for a URL. Authentication is required
         to avoid exposing the preview fetcher as an unauthenticated network proxy.
-        Successful responses include a short-lived token accepted by CreateMessage.
+        Successful responses include a short-lived token accepted by CreateMessage,
+        unless omit_preview_token is set for a display-only read.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
@@ -911,9 +914,10 @@ class MessageServiceClientSync(ConnectClientSync):
         timeout_ms: int | None = None,
     ) -> FetchLinkPreviewResponse:
         """
-        Fetches and caches metadata for a composer URL. Authentication is required
+        Fetches and caches metadata for a URL. Authentication is required
         to avoid exposing the preview fetcher as an unauthenticated network proxy.
-        Successful responses include a short-lived token accepted by CreateMessage.
+        Successful responses include a short-lived token accepted by CreateMessage,
+        unless omit_preview_token is set for a display-only read.
         """
         return self.execute_unary(
             request=request,

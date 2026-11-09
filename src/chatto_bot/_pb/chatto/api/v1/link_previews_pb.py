@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from protobuf.wkt import Timestamp
 
 
-_FetchLinkPreviewRequestFields: TypeAlias = Literal["url"]
+_FetchLinkPreviewRequestFields: TypeAlias = Literal["url", "omit_preview_token"]
 
 class FetchLinkPreviewRequest(Message[_FetchLinkPreviewRequestFields]):
     """
@@ -36,9 +36,16 @@ class FetchLinkPreviewRequest(Message[_FetchLinkPreviewRequestFields]):
             ```proto
             string url = 1;
             ```
+        omit_preview_token:
+            Set for display-only reads to skip creation of a message-composer token.
+            Older servers can ignore this field and still return a token.
+
+            ```proto
+            bool omit_preview_token = 2;
+            ```
     """
 
-    __slots__ = ("url",)
+    __slots__ = ("url", "omit_preview_token")
 
     if TYPE_CHECKING:
 
@@ -46,10 +53,12 @@ class FetchLinkPreviewRequest(Message[_FetchLinkPreviewRequestFields]):
             self,
             *,
             url: str = "",
+            omit_preview_token: bool = False,
         ) -> None:
             pass
 
         url: str
+        omit_preview_token: bool
 
 _LinkPreviewFields: TypeAlias = Literal["url", "title", "description", "image_url", "image_asset_id", "site_name", "embed_type", "embed_id", "social_post"]
 
@@ -453,7 +462,7 @@ class FetchLinkPreviewResponse(Message[_FetchLinkPreviewResponseFields]):
             ```
         preview_token:
             Short-lived opaque token to pass to CreateMessage.link_preview_token when
-            the user posts this preview.
+            the user posts this preview. Empty when omit_preview_token is true.
 
             ```proto
             string preview_token = 2;
@@ -477,7 +486,7 @@ class FetchLinkPreviewResponse(Message[_FetchLinkPreviewResponseFields]):
 
 
 _DESC = file_desc(
-    b'\n!chatto/api/v1/link_previews.proto\x12\rchatto.api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto"7\n\x17FetchLinkPreviewRequest\x12\x1c\n\x03url\x18\x01 \x01(\tR\x03urlB\n\xbaH\x07r\x05\x10\x01\x18\x80\x10"\xbc\x03\n\x0bLinkPreview\x12\x10\n\x03url\x18\x01 \x01(\tR\x03url\x12\x19\n\x05title\x18\x02 \x01(\tH\x00R\x05title\x88\x01\x01\x12%\n\x0bdescription\x18\x03 \x01(\tH\x01R\x0bdescription\x88\x01\x01\x12 \n\timage_url\x18\x04 \x01(\tH\x02R\x08imageUrl\x88\x01\x01\x12)\n\x0eimage_asset_id\x18\x05 \x01(\tH\x03R\x0cimageAssetId\x88\x01\x01\x12 \n\tsite_name\x18\x06 \x01(\tH\x04R\x08siteName\x88\x01\x01\x12"\n\nembed_type\x18\x07 \x01(\tH\x05R\tembedType\x88\x01\x01\x12\x1e\n\x08embed_id\x18\x08 \x01(\tH\x06R\x07embedId\x88\x01\x01\x12A\n\x0bsocial_post\x18\t \x01(\x0b2 .chatto.api.v1.SocialPostPreviewR\nsocialPostB\x08\n\x06_titleB\x0e\n\x0c_descriptionB\x0c\n\n_image_urlB\x11\n\x0f_image_asset_idB\x0c\n\n_site_nameB\r\n\x0b_embed_typeB\x0b\n\t_embed_id"\xd6\x03\n\x11SocialPostPreview\x12\x1a\n\x08provider\x18\x01 \x01(\tR\x08provider\x127\n\x06author\x18\x02 \x01(\x0b2\x1f.chatto.api.v1.SocialPostAuthorR\x06author\x12\x12\n\x04text\x18\x03 \x01(\tR\x04text\x12=\n\x0cpublished_at\x18\x04 \x01(\x0b2\x1a.google.protobuf.TimestampR\x0bpublishedAt\x126\n\x06images\x18\x05 \x03(\x0b2\x1e.chatto.api.v1.SocialPostImageR\x06images\x12J\n\rexternal_link\x18\x06 \x01(\x0b2%.chatto.api.v1.SocialPostExternalLinkR\x0cexternalLink\x12,\n\x0fcontent_warning\x18\x07 \x01(\tH\x00R\x0econtentWarning\x88\x01\x01\x12\x10\n\x03url\x18\x08 \x01(\tR\x03url\x12A\n\x0bquoted_post\x18\t \x01(\x0b2 .chatto.api.v1.SocialPostPreviewR\nquotedPostB\x12\n\x10_content_warning"\xc1\x01\n\x10SocialPostAuthor\x12!\n\x0cdisplay_name\x18\x01 \x01(\tR\x0bdisplayName\x12\x16\n\x06handle\x18\x02 \x01(\tR\x06handle\x12"\n\navatar_url\x18\x03 \x01(\tH\x00R\tavatarUrl\x88\x01\x01\x12+\n\x0favatar_asset_id\x18\x04 \x01(\tH\x01R\ravatarAssetId\x88\x01\x01B\r\n\x0b_avatar_urlB\x12\n\x10_avatar_asset_id"\xaa\x01\n\x0fSocialPostImage\x12\x10\n\x03url\x18\x01 \x01(\tR\x03url\x12\x19\n\x08asset_id\x18\x02 \x01(\tR\x07assetId\x12\x15\n\x03alt\x18\x03 \x01(\tH\x00R\x03alt\x88\x01\x01\x12\x19\n\x05width\x18\x04 \x01(\rH\x01R\x05width\x88\x01\x01\x12\x1b\n\x06height\x18\x05 \x01(\rH\x02R\x06height\x88\x01\x01B\x06\n\x04_altB\x08\n\x06_widthB\t\n\x07_height"\xf4\x01\n\x16SocialPostExternalLink\x12\x10\n\x03url\x18\x01 \x01(\tR\x03url\x12\x19\n\x05title\x18\x02 \x01(\tH\x00R\x05title\x88\x01\x01\x12%\n\x0bdescription\x18\x03 \x01(\tH\x01R\x0bdescription\x88\x01\x01\x12 \n\timage_url\x18\x04 \x01(\tH\x02R\x08imageUrl\x88\x01\x01\x12)\n\x0eimage_asset_id\x18\x05 \x01(\tH\x03R\x0cimageAssetId\x88\x01\x01B\x08\n\x06_titleB\x0e\n\x0c_descriptionB\x0c\n\n_image_urlB\x11\n\x0f_image_asset_id"u\n\x18FetchLinkPreviewResponse\x124\n\x07preview\x18\x01 \x01(\x0b2\x1a.chatto.api.v1.LinkPreviewR\x07preview\x12#\n\rpreview_token\x18\x02 \x01(\tR\x0cpreviewTokenB|\n\x11com.chatto.api.v1B\x11LinkPreviewsProtoP\x01\xa2\x02\x03CAX\xaa\x02\rChatto.Api.V1\xca\x02\rChatto\\Api\\V1\xe2\x02\x19Chatto\\Api\\V1\\GPBMetadata\xea\x02\x0fChatto::Api::V1b\x06proto3',
+    b'\n!chatto/api/v1/link_previews.proto\x12\rchatto.api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto"e\n\x17FetchLinkPreviewRequest\x12\x1c\n\x03url\x18\x01 \x01(\tR\x03urlB\n\xbaH\x07r\x05\x10\x01\x18\x80\x10\x12,\n\x12omit_preview_token\x18\x02 \x01(\x08R\x10omitPreviewToken"\xbc\x03\n\x0bLinkPreview\x12\x10\n\x03url\x18\x01 \x01(\tR\x03url\x12\x19\n\x05title\x18\x02 \x01(\tH\x00R\x05title\x88\x01\x01\x12%\n\x0bdescription\x18\x03 \x01(\tH\x01R\x0bdescription\x88\x01\x01\x12 \n\timage_url\x18\x04 \x01(\tH\x02R\x08imageUrl\x88\x01\x01\x12)\n\x0eimage_asset_id\x18\x05 \x01(\tH\x03R\x0cimageAssetId\x88\x01\x01\x12 \n\tsite_name\x18\x06 \x01(\tH\x04R\x08siteName\x88\x01\x01\x12"\n\nembed_type\x18\x07 \x01(\tH\x05R\tembedType\x88\x01\x01\x12\x1e\n\x08embed_id\x18\x08 \x01(\tH\x06R\x07embedId\x88\x01\x01\x12A\n\x0bsocial_post\x18\t \x01(\x0b2 .chatto.api.v1.SocialPostPreviewR\nsocialPostB\x08\n\x06_titleB\x0e\n\x0c_descriptionB\x0c\n\n_image_urlB\x11\n\x0f_image_asset_idB\x0c\n\n_site_nameB\r\n\x0b_embed_typeB\x0b\n\t_embed_id"\xd6\x03\n\x11SocialPostPreview\x12\x1a\n\x08provider\x18\x01 \x01(\tR\x08provider\x127\n\x06author\x18\x02 \x01(\x0b2\x1f.chatto.api.v1.SocialPostAuthorR\x06author\x12\x12\n\x04text\x18\x03 \x01(\tR\x04text\x12=\n\x0cpublished_at\x18\x04 \x01(\x0b2\x1a.google.protobuf.TimestampR\x0bpublishedAt\x126\n\x06images\x18\x05 \x03(\x0b2\x1e.chatto.api.v1.SocialPostImageR\x06images\x12J\n\rexternal_link\x18\x06 \x01(\x0b2%.chatto.api.v1.SocialPostExternalLinkR\x0cexternalLink\x12,\n\x0fcontent_warning\x18\x07 \x01(\tH\x00R\x0econtentWarning\x88\x01\x01\x12\x10\n\x03url\x18\x08 \x01(\tR\x03url\x12A\n\x0bquoted_post\x18\t \x01(\x0b2 .chatto.api.v1.SocialPostPreviewR\nquotedPostB\x12\n\x10_content_warning"\xc1\x01\n\x10SocialPostAuthor\x12!\n\x0cdisplay_name\x18\x01 \x01(\tR\x0bdisplayName\x12\x16\n\x06handle\x18\x02 \x01(\tR\x06handle\x12"\n\navatar_url\x18\x03 \x01(\tH\x00R\tavatarUrl\x88\x01\x01\x12+\n\x0favatar_asset_id\x18\x04 \x01(\tH\x01R\ravatarAssetId\x88\x01\x01B\r\n\x0b_avatar_urlB\x12\n\x10_avatar_asset_id"\xaa\x01\n\x0fSocialPostImage\x12\x10\n\x03url\x18\x01 \x01(\tR\x03url\x12\x19\n\x08asset_id\x18\x02 \x01(\tR\x07assetId\x12\x15\n\x03alt\x18\x03 \x01(\tH\x00R\x03alt\x88\x01\x01\x12\x19\n\x05width\x18\x04 \x01(\rH\x01R\x05width\x88\x01\x01\x12\x1b\n\x06height\x18\x05 \x01(\rH\x02R\x06height\x88\x01\x01B\x06\n\x04_altB\x08\n\x06_widthB\t\n\x07_height"\xf4\x01\n\x16SocialPostExternalLink\x12\x10\n\x03url\x18\x01 \x01(\tR\x03url\x12\x19\n\x05title\x18\x02 \x01(\tH\x00R\x05title\x88\x01\x01\x12%\n\x0bdescription\x18\x03 \x01(\tH\x01R\x0bdescription\x88\x01\x01\x12 \n\timage_url\x18\x04 \x01(\tH\x02R\x08imageUrl\x88\x01\x01\x12)\n\x0eimage_asset_id\x18\x05 \x01(\tH\x03R\x0cimageAssetId\x88\x01\x01B\x08\n\x06_titleB\x0e\n\x0c_descriptionB\x0c\n\n_image_urlB\x11\n\x0f_image_asset_id"u\n\x18FetchLinkPreviewResponse\x124\n\x07preview\x18\x01 \x01(\x0b2\x1a.chatto.api.v1.LinkPreviewR\x07preview\x12#\n\rpreview_token\x18\x02 \x01(\tR\x0cpreviewTokenB|\n\x11com.chatto.api.v1B\x11LinkPreviewsProtoP\x01\xa2\x02\x03CAX\xaa\x02\rChatto.Api.V1\xca\x02\rChatto\\Api\\V1\xe2\x02\x19Chatto\\Api\\V1\\GPBMetadata\xea\x02\x0fChatto::Api::V1b\x06proto3',
     [
         validate_pb.desc(),
         timestamp_pb.desc(),

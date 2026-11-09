@@ -16,7 +16,7 @@ from connectrpc.server import ConnectASGIApplication, ConnectWSGIApplication, DE
 from protobuf import DescService
 
 from . import server_pb
-from .server_pb import GetServerRequest, GetServerResponse, ListNeighborhoodServersRequest, ListNeighborhoodServersResponse, ListNeighborsRequest, ListNeighborsResponse
+from .server_pb import GetServerRequest, GetServerResponse, ListFeaturesRequest, ListFeaturesResponse, ListNeighborhoodServersRequest, ListNeighborhoodServersResponse, ListNeighborsRequest, ListNeighborsResponse
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Iterable, Mapping
@@ -36,6 +36,15 @@ class ServerDiscoveryService(Protocol):
         Returns public server metadata, branding, registration status, and login
         provider information. This fully public RPC is available before login so
         clients can render the first server screen and authentication choices.
+        """
+        raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
+
+    async def list_features(self, request: ListFeaturesRequest, ctx: RequestContext[ListFeaturesRequest, ListFeaturesResponse], /) -> ListFeaturesResponse:
+        """
+        Lists product features without requiring a session. Clients may load this
+        catalog on demand and cache it by server software version, locale, and
+        version filter. Refresh when any of those values change. Older servers
+        can return UNIMPLEMENTED; this does not prevent normal chat use.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
@@ -83,6 +92,16 @@ class ServerDiscoveryServiceASGIApplication(ConnectASGIApplication[ServerDiscove
                         idempotency_level=IdempotencyLevel.NO_SIDE_EFFECTS,
                     ),
                     function=svc.get_server,
+                ),
+                "/chatto.discovery.v1.ServerDiscoveryService/ListFeatures": Endpoint.unary(
+                    method=MethodInfo(
+                        name="ListFeatures",
+                        service_name="chatto.discovery.v1.ServerDiscoveryService",
+                        input=ListFeaturesRequest,
+                        output=ListFeaturesResponse,
+                        idempotency_level=IdempotencyLevel.NO_SIDE_EFFECTS,
+                    ),
+                    function=svc.list_features,
                 ),
                 "/chatto.discovery.v1.ServerDiscoveryService/ListNeighbors": Endpoint.unary(
                     method=MethodInfo(
@@ -141,6 +160,34 @@ class ServerDiscoveryServiceClient(ConnectClient):
                 service_name="chatto.discovery.v1.ServerDiscoveryService",
                 input=GetServerRequest,
                 output=GetServerResponse,
+                idempotency_level=IdempotencyLevel.NO_SIDE_EFFECTS,
+            ),
+            headers=headers,
+            timeout_ms=timeout_ms,
+            use_get=use_get,
+        )
+
+    async def list_features(
+        self,
+        request: ListFeaturesRequest,
+        *,
+        headers: Headers | Mapping[str, str] | None = None, 
+        timeout_ms: int | None = None,
+        use_get: bool = False,
+    ) -> ListFeaturesResponse:
+        """
+        Lists product features without requiring a session. Clients may load this
+        catalog on demand and cache it by server software version, locale, and
+        version filter. Refresh when any of those values change. Older servers
+        can return UNIMPLEMENTED; this does not prevent normal chat use.
+        """
+        return await self.execute_unary(
+            request=request,
+            method=MethodInfo(
+                name="ListFeatures",
+                service_name="chatto.discovery.v1.ServerDiscoveryService",
+                input=ListFeaturesRequest,
+                output=ListFeaturesResponse,
                 idempotency_level=IdempotencyLevel.NO_SIDE_EFFECTS,
             ),
             headers=headers,
@@ -215,6 +262,15 @@ class ServerDiscoveryServiceSync(Protocol):
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
+    def list_features(self, request: ListFeaturesRequest, ctx: RequestContext[ListFeaturesRequest, ListFeaturesResponse], /) -> ListFeaturesResponse:
+        """
+        Lists product features without requiring a session. Clients may load this
+        catalog on demand and cache it by server software version, locale, and
+        version filter. Refresh when any of those values change. Older servers
+        can return UNIMPLEMENTED; this does not prevent normal chat use.
+        """
+        raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
+
     def list_neighbors(self, request: ListNeighborsRequest, ctx: RequestContext[ListNeighborsRequest, ListNeighborsResponse], /) -> ListNeighborsResponse:
         """
         Returns the public Neighbor directory without requiring a session.
@@ -257,6 +313,16 @@ class ServerDiscoveryServiceWSGIApplication(ConnectWSGIApplication):
                         idempotency_level=IdempotencyLevel.NO_SIDE_EFFECTS,
                     ),
                     function=service.get_server,
+                ),
+                "/chatto.discovery.v1.ServerDiscoveryService/ListFeatures": EndpointSync.unary(
+                    method=MethodInfo(
+                        name="ListFeatures",
+                        service_name="chatto.discovery.v1.ServerDiscoveryService",
+                        input=ListFeaturesRequest,
+                        output=ListFeaturesResponse,
+                        idempotency_level=IdempotencyLevel.NO_SIDE_EFFECTS,
+                    ),
+                    function=service.list_features,
                 ),
                 "/chatto.discovery.v1.ServerDiscoveryService/ListNeighbors": EndpointSync.unary(
                     method=MethodInfo(
@@ -315,6 +381,33 @@ class ServerDiscoveryServiceClientSync(ConnectClientSync):
                 service_name="chatto.discovery.v1.ServerDiscoveryService",
                 input=GetServerRequest,
                 output=GetServerResponse,
+                idempotency_level=IdempotencyLevel.NO_SIDE_EFFECTS,
+            ),
+            headers=headers,
+            timeout_ms=timeout_ms,
+            use_get=use_get,
+        )
+    def list_features(
+        self,
+        request: ListFeaturesRequest,
+        *,
+        headers: Headers | Mapping[str, str] | None = None, 
+        timeout_ms: int | None = None,
+        use_get: bool = False,
+    ) -> ListFeaturesResponse:
+        """
+        Lists product features without requiring a session. Clients may load this
+        catalog on demand and cache it by server software version, locale, and
+        version filter. Refresh when any of those values change. Older servers
+        can return UNIMPLEMENTED; this does not prevent normal chat use.
+        """
+        return self.execute_unary(
+            request=request,
+            method=MethodInfo(
+                name="ListFeatures",
+                service_name="chatto.discovery.v1.ServerDiscoveryService",
+                input=ListFeaturesRequest,
+                output=ListFeaturesResponse,
                 idempotency_level=IdempotencyLevel.NO_SIDE_EFFECTS,
             ),
             headers=headers,

@@ -90,6 +90,144 @@ class GetServerResponse(Message[_GetServerResponseFields]):
         login: ServerLogin | None
         setup_required: bool
 
+_ListFeaturesRequestFields: TypeAlias = Literal["locale", "introduced_after_version"]
+
+class ListFeaturesRequest(Message[_ListFeaturesRequestFields]):
+    """
+    Optional filters for the public feature catalog.
+
+    ```proto
+    message chatto.discovery.v1.ListFeaturesRequest
+    ```
+
+    Attributes:
+        locale:
+            BCP 47 language tag for feature names and descriptions. The server tries
+            this locale, its parents, then English. Invalid or unsupported locales,
+            and omitted values, use English.
+
+            ```proto
+            optional string locale = 1;
+            ```
+        introduced_after_version:
+            Return only features introduced strictly after this Chatto
+            release. Omit for the complete catalog. Must be a full Semantic Version,
+            including any prerelease stage; invalid or empty values are INVALID_ARGUMENT.
+            Third-party clients should omit this filter and use stable feature IDs.
+
+            ```proto
+            optional string introduced_after_version = 2;
+            ```
+    """
+
+    __slots__ = ("locale", "introduced_after_version")
+
+    if TYPE_CHECKING:
+
+        def __init__(
+            self,
+            *,
+            locale: str | None = None,
+            introduced_after_version: str | None = None,
+        ) -> None:
+            pass
+
+        locale: str
+        introduced_after_version: str
+
+_ListFeaturesResponseFields: TypeAlias = Literal["features"]
+
+class ListFeaturesResponse(Message[_ListFeaturesResponseFields]):
+    """
+    Advisory features supported by this server software, in display order.
+    An empty list means no entries match, not that every feature is supported.
+
+    ```proto
+    message chatto.discovery.v1.ListFeaturesResponse
+    ```
+
+    Attributes:
+        features:
+            Product metadata, not a complete API capability declaration.
+
+            ```proto
+            repeated chatto.discovery.v1.ServerFeature features = 1;
+            ```
+    """
+
+    __slots__ = ("features",)
+
+    if TYPE_CHECKING:
+
+        def __init__(
+            self,
+            *,
+            features: list[ServerFeature] | None = None,
+        ) -> None:
+            pass
+
+        features: list[ServerFeature]
+
+_ServerFeatureFields: TypeAlias = Literal["id", "name", "description", "introduced_version"]
+
+class ServerFeature(Message[_ServerFeatureFields]):
+    """
+    A product feature that an older frontend can describe without knowing its
+    implementation. This is upgrade guidance, not permission, configuration,
+    API negotiation, or a minimum version required to connect.
+
+    ```proto
+    message chatto.discovery.v1.ServerFeature
+    ```
+
+    Attributes:
+        id:
+            Stable feature identifier. Clients must accept previously unknown IDs.
+
+            ```proto
+            string id = 1;
+            ```
+        name:
+            Localised display name. Render as plain text, never HTML or Markdown.
+
+            ```proto
+            string name = 2;
+            ```
+        description:
+            Localised explanation for users. Render as plain text.
+
+            ```proto
+            string description = 3;
+            ```
+        introduced_version:
+            First Chatto release with support for this feature in the server and
+            bundled frontend.
+            Third-party clients use the ID with their own support policy instead.
+
+            ```proto
+            string introduced_version = 4;
+            ```
+    """
+
+    __slots__ = ("id", "name", "description", "introduced_version")
+
+    if TYPE_CHECKING:
+
+        def __init__(
+            self,
+            *,
+            id: str = "",
+            name: str = "",
+            description: str = "",
+            introduced_version: str = "",
+        ) -> None:
+            pass
+
+        id: str
+        name: str
+        description: str
+        introduced_version: str
+
 _ListNeighborsRequestFields: TypeAlias = NoReturn
 
 class ListNeighborsRequest(Message[_ListNeighborsRequestFields]):
@@ -267,7 +405,7 @@ class ListNeighborhoodServersResponse(Message[_ListNeighborhoodServersResponseFi
 
 
 _DESC = file_desc(
-    b'\n chatto/discovery/v1/server.proto\x12\x13chatto.discovery.v1\x1a\x1achatto/api/v1/server.proto\x1a\x1fgoogle/protobuf/timestamp.proto"\x12\n\x10GetServerRequest"\xaa\x01\n\x11GetServerResponse\x12<\n\x07profile\x18\x01 \x01(\x0b2".chatto.api.v1.ServerPublicProfileR\x07profile\x120\n\x05login\x18\x02 \x01(\x0b2\x1a.chatto.api.v1.ServerLoginR\x05login\x12%\n\x0esetup_required\x18\x03 \x01(\x08R\rsetupRequired"\x16\n\x14ListNeighborsRequest"B\n\x15ListNeighborsResponse\x12\x18\n\x07origins\x18\x01 \x03(\tR\x07originsJ\x04\x08\x02\x10\x03R\tneighbors" \n\x1eListNeighborhoodServersRequest"\xc9\x01\n\x12NeighborhoodServer\x12\x16\n\x06origin\x18\x01 \x01(\tR\x06origin\x12<\n\x07profile\x18\x02 \x01(\x0b2".chatto.api.v1.ServerPublicProfileR\x07profile\x12\'\n\x0fdirect_neighbor\x18\x03 \x01(\x08R\x0edirectNeighbor\x124\n\x16recommended_by_origins\x18\x04 \x03(\tR\x14recommendedByOrigins"\xa3\x01\n\x1fListNeighborhoodServersResponse\x12A\n\x07servers\x18\x01 \x03(\x0b2\'.chatto.discovery.v1.NeighborhoodServerR\x07servers\x12=\n\x0crefreshed_at\x18\x02 \x01(\x0b2\x1a.google.protobuf.TimestampR\x0brefreshedAt2\xf2\x02\n\x16ServerDiscoveryService\x12_\n\tGetServer\x12%.chatto.discovery.v1.GetServerRequest\x1a&.chatto.discovery.v1.GetServerResponse"\x03\x90\x02\x01\x12k\n\rListNeighbors\x12).chatto.discovery.v1.ListNeighborsRequest\x1a*.chatto.discovery.v1.ListNeighborsResponse"\x03\x90\x02\x01\x12\x89\x01\n\x17ListNeighborhoodServers\x123.chatto.discovery.v1.ListNeighborhoodServersRequest\x1a4.chatto.discovery.v1.ListNeighborhoodServersResponse"\x03\x90\x02\x01B\x94\x01\n\x17com.chatto.discovery.v1B\x0bServerProtoP\x01\xa2\x02\x03CDX\xaa\x02\x13Chatto.Discovery.V1\xca\x02\x13Chatto\\Discovery\\V1\xe2\x02\x1fChatto\\Discovery\\V1\\GPBMetadata\xea\x02\x15Chatto::Discovery::V1b\x06proto3',
+    b'\n chatto/discovery/v1/server.proto\x12\x13chatto.discovery.v1\x1a\x1achatto/api/v1/server.proto\x1a\x1fgoogle/protobuf/timestamp.proto"\x12\n\x10GetServerRequest"\xaa\x01\n\x11GetServerResponse\x12<\n\x07profile\x18\x01 \x01(\x0b2".chatto.api.v1.ServerPublicProfileR\x07profile\x120\n\x05login\x18\x02 \x01(\x0b2\x1a.chatto.api.v1.ServerLoginR\x05login\x12%\n\x0esetup_required\x18\x03 \x01(\x08R\rsetupRequired"\x99\x01\n\x13ListFeaturesRequest\x12\x1b\n\x06locale\x18\x01 \x01(\tH\x00R\x06locale\x88\x01\x01\x12=\n\x18introduced_after_version\x18\x02 \x01(\tH\x01R\x16introducedAfterVersion\x88\x01\x01B\t\n\x07_localeB\x1b\n\x19_introduced_after_version"V\n\x14ListFeaturesResponse\x12>\n\x08features\x18\x01 \x03(\x0b2".chatto.discovery.v1.ServerFeatureR\x08features"\x84\x01\n\rServerFeature\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n\x04name\x18\x02 \x01(\tR\x04name\x12 \n\x0bdescription\x18\x03 \x01(\tR\x0bdescription\x12-\n\x12introduced_version\x18\x04 \x01(\tR\x11introducedVersion"\x16\n\x14ListNeighborsRequest"B\n\x15ListNeighborsResponse\x12\x18\n\x07origins\x18\x01 \x03(\tR\x07originsJ\x04\x08\x02\x10\x03R\tneighbors" \n\x1eListNeighborhoodServersRequest"\xc9\x01\n\x12NeighborhoodServer\x12\x16\n\x06origin\x18\x01 \x01(\tR\x06origin\x12<\n\x07profile\x18\x02 \x01(\x0b2".chatto.api.v1.ServerPublicProfileR\x07profile\x12\'\n\x0fdirect_neighbor\x18\x03 \x01(\x08R\x0edirectNeighbor\x124\n\x16recommended_by_origins\x18\x04 \x03(\tR\x14recommendedByOrigins"\xa3\x01\n\x1fListNeighborhoodServersResponse\x12A\n\x07servers\x18\x01 \x03(\x0b2\'.chatto.discovery.v1.NeighborhoodServerR\x07servers\x12=\n\x0crefreshed_at\x18\x02 \x01(\x0b2\x1a.google.protobuf.TimestampR\x0brefreshedAt2\xdc\x03\n\x16ServerDiscoveryService\x12_\n\tGetServer\x12%.chatto.discovery.v1.GetServerRequest\x1a&.chatto.discovery.v1.GetServerResponse"\x03\x90\x02\x01\x12h\n\x0cListFeatures\x12(.chatto.discovery.v1.ListFeaturesRequest\x1a).chatto.discovery.v1.ListFeaturesResponse"\x03\x90\x02\x01\x12k\n\rListNeighbors\x12).chatto.discovery.v1.ListNeighborsRequest\x1a*.chatto.discovery.v1.ListNeighborsResponse"\x03\x90\x02\x01\x12\x89\x01\n\x17ListNeighborhoodServers\x123.chatto.discovery.v1.ListNeighborhoodServersRequest\x1a4.chatto.discovery.v1.ListNeighborhoodServersResponse"\x03\x90\x02\x01B\x94\x01\n\x17com.chatto.discovery.v1B\x0bServerProtoP\x01\xa2\x02\x03CDX\xaa\x02\x13Chatto.Discovery.V1\xca\x02\x13Chatto\\Discovery\\V1\xe2\x02\x1fChatto\\Discovery\\V1\\GPBMetadata\xea\x02\x15Chatto::Discovery::V1b\x06proto3',
     [
         server_pb.desc(),
         timestamp_pb.desc(),
@@ -275,6 +413,9 @@ _DESC = file_desc(
     {
         "GetServerRequest": GetServerRequest,
         "GetServerResponse": GetServerResponse,
+        "ListFeaturesRequest": ListFeaturesRequest,
+        "ListFeaturesResponse": ListFeaturesResponse,
+        "ServerFeature": ServerFeature,
         "ListNeighborsRequest": ListNeighborsRequest,
         "ListNeighborsResponse": ListNeighborsResponse,
         "ListNeighborhoodServersRequest": ListNeighborhoodServersRequest,

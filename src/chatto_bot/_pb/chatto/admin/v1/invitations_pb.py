@@ -22,29 +22,27 @@ if TYPE_CHECKING:
     from ...api.v1.pagination_pb import PageInfo, PageRequest
 
 
-_InviteLinkFields: TypeAlias = Literal["id", "link", "created_by", "created_at", "max_uses", "expires_at", "use_count", "status", "revoked_at"]
+_InvitationCodeFields: TypeAlias = Literal["id", "code", "created_by", "created_at", "expires_at", "status", "revoked_at", "note"]
 
-class InviteLink(Message[_InviteLinkFields]):
+class InvitationCode(Message[_InvitationCodeFields]):
     """
-    An administrator-visible invite link. The link is a bearer capability and
-    is returned only to callers with user.invite.
+    Permission to create one account on an invite-only server. Anyone who holds
+    the code can use it; it is not bound to an email address or recipient.
 
     ```proto
-    message chatto.admin.v1.InviteLink
+    message chatto.admin.v1.InvitationCode
     ```
 
     Attributes:
         id:
-            Durable identifier used for administrative operations.
-
             ```proto
             string id = 1;
             ```
-        link:
-            Fully qualified bearer URL. Anyone who has it can use the link while active.
+        code:
+            Recoverable capability, visible to its creator with user.invite or to invitation managers. Never log it.
 
             ```proto
-            string link = 2;
+            string code = 2;
             ```
         created_by:
             ```proto
@@ -54,29 +52,30 @@ class InviteLink(Message[_InviteLinkFields]):
             ```proto
             optional google.protobuf.Timestamp created_at = 4;
             ```
-        max_uses:
-            ```proto
-            optional uint32 max_uses = 5;
-            ```
         expires_at:
+            Absent means no expiry. Revocation and successful account creation still invalidate the code.
+
             ```proto
-            optional google.protobuf.Timestamp expires_at = 6;
-            ```
-        use_count:
-            ```proto
-            uint32 use_count = 7;
+            optional google.protobuf.Timestamp expires_at = 5;
             ```
         status:
             ```proto
-            chatto.admin.v1.InviteLinkStatus status = 8;
+            chatto.admin.v1.InvitationCodeStatus status = 6;
             ```
         revoked_at:
             ```proto
-            optional google.protobuf.Timestamp revoked_at = 9;
+            optional google.protobuf.Timestamp revoked_at = 7;
+            ```
+        note:
+            Optional creation-time note for the creator and invitation managers. Empty means no note.
+            This does not restrict who can redeem the code.
+
+            ```proto
+            string note = 8;
             ```
     """
 
-    __slots__ = ("id", "link", "created_by", "created_at", "max_uses", "expires_at", "use_count", "status", "revoked_at")
+    __slots__ = ("id", "code", "created_by", "created_at", "expires_at", "status", "revoked_at", "note")
 
     if TYPE_CHECKING:
 
@@ -84,40 +83,38 @@ class InviteLink(Message[_InviteLinkFields]):
             self,
             *,
             id: str = "",
-            link: str = "",
+            code: str = "",
             created_by: str = "",
             created_at: Timestamp | None = None,
-            max_uses: int | None = None,
             expires_at: Timestamp | None = None,
-            use_count: int = 0,
-            status: InviteLinkStatus | None = None,
+            status: InvitationCodeStatus | None = None,
             revoked_at: Timestamp | None = None,
+            note: str = "",
         ) -> None:
             pass
 
         id: str
-        link: str
+        code: str
         created_by: str
         created_at: Timestamp | None
-        max_uses: int
         expires_at: Timestamp | None
-        use_count: int
-        status: InviteLinkStatus
+        status: InvitationCodeStatus
         revoked_at: Timestamp | None
+        note: str
 
-_ListInviteLinksRequestFields: TypeAlias = Literal["page"]
+_ListInvitationCodesRequestFields: TypeAlias = Literal["page"]
 
-class ListInviteLinksRequest(Message[_ListInviteLinksRequestFields]):
+class ListInvitationCodesRequest(Message[_ListInvitationCodesRequestFields]):
     """
-    Requests a page of invite links, newest first.
+    Lists codes newest first, with ID as the tie-breaker.
 
     ```proto
-    message chatto.admin.v1.ListInviteLinksRequest
+    message chatto.admin.v1.ListInvitationCodesRequest
     ```
 
     Attributes:
         page:
-            Defaults to 20 results when absent or limit is zero. Maximum: 100.
+            Default limit: 20. Maximum: 100.
 
             ```proto
             optional chatto.api.v1.PageRequest page = 1;
@@ -137,18 +134,18 @@ class ListInviteLinksRequest(Message[_ListInviteLinksRequestFields]):
 
         page: PageRequest | None
 
-_ListInviteLinksResponseFields: TypeAlias = Literal["invite_links", "page"]
+_ListInvitationCodesResponseFields: TypeAlias = Literal["invitation_codes", "page"]
 
-class ListInviteLinksResponse(Message[_ListInviteLinksResponseFields]):
+class ListInvitationCodesResponse(Message[_ListInvitationCodesResponseFields]):
     """
     ```proto
-    message chatto.admin.v1.ListInviteLinksResponse
+    message chatto.admin.v1.ListInvitationCodesResponse
     ```
 
     Attributes:
-        invite_links:
+        invitation_codes:
             ```proto
-            repeated chatto.admin.v1.InviteLink invite_links = 1;
+            repeated chatto.admin.v1.InvitationCode invitation_codes = 1;
             ```
         page:
             ```proto
@@ -156,27 +153,27 @@ class ListInviteLinksResponse(Message[_ListInviteLinksResponseFields]):
             ```
     """
 
-    __slots__ = ("invite_links", "page")
+    __slots__ = ("invitation_codes", "page")
 
     if TYPE_CHECKING:
 
         def __init__(
             self,
             *,
-            invite_links: list[InviteLink] | None = None,
+            invitation_codes: list[InvitationCode] | None = None,
             page: PageInfo | None = None,
         ) -> None:
             pass
 
-        invite_links: list[InviteLink]
+        invitation_codes: list[InvitationCode]
         page: PageInfo | None
 
-_GetInviteLinkRequestFields: TypeAlias = Literal["id"]
+_GetInvitationCodeRequestFields: TypeAlias = Literal["id"]
 
-class GetInviteLinkRequest(Message[_GetInviteLinkRequestFields]):
+class GetInvitationCodeRequest(Message[_GetInvitationCodeRequestFields]):
     """
     ```proto
-    message chatto.admin.v1.GetInviteLinkRequest
+    message chatto.admin.v1.GetInvitationCodeRequest
     ```
 
     Attributes:
@@ -199,104 +196,101 @@ class GetInviteLinkRequest(Message[_GetInviteLinkRequestFields]):
 
         id: str
 
-_GetInviteLinkResponseFields: TypeAlias = Literal["invite_link"]
+_GetInvitationCodeResponseFields: TypeAlias = Literal["invitation_code"]
 
-class GetInviteLinkResponse(Message[_GetInviteLinkResponseFields]):
+class GetInvitationCodeResponse(Message[_GetInvitationCodeResponseFields]):
     """
     ```proto
-    message chatto.admin.v1.GetInviteLinkResponse
+    message chatto.admin.v1.GetInvitationCodeResponse
     ```
 
     Attributes:
-        invite_link:
+        invitation_code:
             ```proto
-            optional chatto.admin.v1.InviteLink invite_link = 1;
+            optional chatto.admin.v1.InvitationCode invitation_code = 1;
             ```
     """
 
-    __slots__ = ("invite_link",)
+    __slots__ = ("invitation_code",)
 
     if TYPE_CHECKING:
 
         def __init__(
             self,
             *,
-            invite_link: InviteLink | None = None,
+            invitation_code: InvitationCode | None = None,
         ) -> None:
             pass
 
-        invite_link: InviteLink | None
+        invitation_code: InvitationCode | None
 
-_CreateInviteLinkRequestFields: TypeAlias = Literal["max_uses", "expires_at"]
+_CreateInvitationCodeRequestFields: TypeAlias = Literal["note"]
 
-class CreateInviteLinkRequest(Message[_CreateInviteLinkRequestFields]):
+class CreateInvitationCodeRequest(Message[_CreateInvitationCodeRequestFields]):
     """
-    Creates an invite link. Absent constraints mean unlimited uses and no expiry.
+    Creates one single-use code. The server sets expiry to seven days after creation.
 
     ```proto
-    message chatto.admin.v1.CreateInviteLinkRequest
+    message chatto.admin.v1.CreateInvitationCodeRequest
     ```
 
     Attributes:
-        max_uses:
+        note:
+            Optional plain-text note, up to 250 Unicode characters. Surrounding whitespace is removed.
+            Visible to the creator and invitation managers; it does not bind the code to a recipient.
+
             ```proto
-            optional uint32 max_uses = 1;
-            ```
-        expires_at:
-            ```proto
-            optional google.protobuf.Timestamp expires_at = 2;
+            string note = 2;
             ```
     """
 
-    __slots__ = ("max_uses", "expires_at")
+    __slots__ = ("note",)
 
     if TYPE_CHECKING:
 
         def __init__(
             self,
             *,
-            max_uses: int | None = None,
-            expires_at: Timestamp | None = None,
+            note: str = "",
         ) -> None:
             pass
 
-        max_uses: int
-        expires_at: Timestamp | None
+        note: str
 
-_CreateInviteLinkResponseFields: TypeAlias = Literal["invite_link"]
+_CreateInvitationCodeResponseFields: TypeAlias = Literal["invitation_code"]
 
-class CreateInviteLinkResponse(Message[_CreateInviteLinkResponseFields]):
+class CreateInvitationCodeResponse(Message[_CreateInvitationCodeResponseFields]):
     """
     ```proto
-    message chatto.admin.v1.CreateInviteLinkResponse
+    message chatto.admin.v1.CreateInvitationCodeResponse
     ```
 
     Attributes:
-        invite_link:
+        invitation_code:
             ```proto
-            optional chatto.admin.v1.InviteLink invite_link = 1;
+            optional chatto.admin.v1.InvitationCode invitation_code = 1;
             ```
     """
 
-    __slots__ = ("invite_link",)
+    __slots__ = ("invitation_code",)
 
     if TYPE_CHECKING:
 
         def __init__(
             self,
             *,
-            invite_link: InviteLink | None = None,
+            invitation_code: InvitationCode | None = None,
         ) -> None:
             pass
 
-        invite_link: InviteLink | None
+        invitation_code: InvitationCode | None
 
-_RevokeInviteLinkRequestFields: TypeAlias = Literal["id"]
+_RevokeInvitationCodeRequestFields: TypeAlias = Literal["id"]
 
-class RevokeInviteLinkRequest(Message[_RevokeInviteLinkRequestFields]):
+class RevokeInvitationCodeRequest(Message[_RevokeInvitationCodeRequestFields]):
     """
     ```proto
-    message chatto.admin.v1.RevokeInviteLinkRequest
+    message chatto.admin.v1.RevokeInvitationCodeRequest
     ```
 
     Attributes:
@@ -319,90 +313,90 @@ class RevokeInviteLinkRequest(Message[_RevokeInviteLinkRequestFields]):
 
         id: str
 
-_RevokeInviteLinkResponseFields: TypeAlias = Literal["invite_link"]
+_RevokeInvitationCodeResponseFields: TypeAlias = Literal["invitation_code"]
 
-class RevokeInviteLinkResponse(Message[_RevokeInviteLinkResponseFields]):
+class RevokeInvitationCodeResponse(Message[_RevokeInvitationCodeResponseFields]):
     """
     ```proto
-    message chatto.admin.v1.RevokeInviteLinkResponse
+    message chatto.admin.v1.RevokeInvitationCodeResponse
     ```
 
     Attributes:
-        invite_link:
+        invitation_code:
             ```proto
-            optional chatto.admin.v1.InviteLink invite_link = 1;
+            optional chatto.admin.v1.InvitationCode invitation_code = 1;
             ```
     """
 
-    __slots__ = ("invite_link",)
+    __slots__ = ("invitation_code",)
 
     if TYPE_CHECKING:
 
         def __init__(
             self,
             *,
-            invite_link: InviteLink | None = None,
+            invitation_code: InvitationCode | None = None,
         ) -> None:
             pass
 
-        invite_link: InviteLink | None
+        invitation_code: InvitationCode | None
 
-class InviteLinkStatus(Enum):
+class InvitationCodeStatus(Enum):
     """
-    Current lifecycle state of an invite link.
+    Current state of a single-use registration code.
 
     ```proto
-    enum chatto.admin.v1.InviteLinkStatus
+    enum chatto.admin.v1.InvitationCodeStatus
     ```
 
     Attributes:
         UNSPECIFIED:
             ```proto
-            INVITE_LINK_STATUS_UNSPECIFIED = 0
+            INVITATION_CODE_STATUS_UNSPECIFIED = 0
             ```
         ACTIVE:
             ```proto
-            INVITE_LINK_STATUS_ACTIVE = 1
+            INVITATION_CODE_STATUS_ACTIVE = 1
             ```
         EXPIRED:
             ```proto
-            INVITE_LINK_STATUS_EXPIRED = 2
+            INVITATION_CODE_STATUS_EXPIRED = 2
             ```
-        EXHAUSTED:
+        USED:
             ```proto
-            INVITE_LINK_STATUS_EXHAUSTED = 3
+            INVITATION_CODE_STATUS_USED = 3
             ```
         REVOKED:
             ```proto
-            INVITE_LINK_STATUS_REVOKED = 4
+            INVITATION_CODE_STATUS_REVOKED = 4
             ```
     """
 
     UNSPECIFIED = 0
     ACTIVE = 1
     EXPIRED = 2
-    EXHAUSTED = 3
+    USED = 3
     REVOKED = 4
 
 
 _DESC = file_desc(
-    b'\n!chatto/admin/v1/invitations.proto\x12\x0fchatto.admin.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1echatto/api/v1/pagination.proto\x1a\x1fgoogle/protobuf/timestamp.proto"\x85\x03\n\nInviteLink\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n\x04link\x18\x02 \x01(\tR\x04link\x12\x1d\n\ncreated_by\x18\x03 \x01(\tR\tcreatedBy\x129\n\ncreated_at\x18\x04 \x01(\x0b2\x1a.google.protobuf.TimestampR\tcreatedAt\x12\x1e\n\x08max_uses\x18\x05 \x01(\rH\x00R\x07maxUses\x88\x01\x01\x129\n\nexpires_at\x18\x06 \x01(\x0b2\x1a.google.protobuf.TimestampR\texpiresAt\x12\x1b\n\tuse_count\x18\x07 \x01(\rR\x08useCount\x129\n\x06status\x18\x08 \x01(\x0e2!.chatto.admin.v1.InviteLinkStatusR\x06status\x129\n\nrevoked_at\x18\t \x01(\x0b2\x1a.google.protobuf.TimestampR\trevokedAtB\x0b\n\t_max_uses"H\n\x16ListInviteLinksRequest\x12.\n\x04page\x18\x01 \x01(\x0b2\x1a.chatto.api.v1.PageRequestR\x04page"\x86\x01\n\x17ListInviteLinksResponse\x12>\n\x0cinvite_links\x18\x01 \x03(\x0b2\x1b.chatto.admin.v1.InviteLinkR\x0binviteLinks\x12+\n\x04page\x18\x02 \x01(\x0b2\x17.chatto.api.v1.PageInfoR\x04page"/\n\x14GetInviteLinkRequest\x12\x17\n\x02id\x18\x01 \x01(\tR\x02idB\x07\xbaH\x04r\x02\x10\x01"U\n\x15GetInviteLinkResponse\x12<\n\x0binvite_link\x18\x01 \x01(\x0b2\x1b.chatto.admin.v1.InviteLinkR\ninviteLink"\x8a\x01\n\x17CreateInviteLinkRequest\x12\'\n\x08max_uses\x18\x01 \x01(\rH\x00R\x07maxUsesB\x07\xbaH\x04*\x02(\x01\x88\x01\x01\x129\n\nexpires_at\x18\x02 \x01(\x0b2\x1a.google.protobuf.TimestampR\texpiresAtB\x0b\n\t_max_uses"X\n\x18CreateInviteLinkResponse\x12<\n\x0binvite_link\x18\x01 \x01(\x0b2\x1b.chatto.admin.v1.InviteLinkR\ninviteLink"2\n\x17RevokeInviteLinkRequest\x12\x17\n\x02id\x18\x01 \x01(\tR\x02idB\x07\xbaH\x04r\x02\x10\x01"X\n\x18RevokeInviteLinkResponse\x12<\n\x0binvite_link\x18\x01 \x01(\x0b2\x1b.chatto.admin.v1.InviteLinkR\ninviteLink*\xb7\x01\n\x10InviteLinkStatus\x12"\n\x1eINVITE_LINK_STATUS_UNSPECIFIED\x10\x00\x12\x1d\n\x19INVITE_LINK_STATUS_ACTIVE\x10\x01\x12\x1e\n\x1aINVITE_LINK_STATUS_EXPIRED\x10\x02\x12 \n\x1cINVITE_LINK_STATUS_EXHAUSTED\x10\x03\x12\x1e\n\x1aINVITE_LINK_STATUS_REVOKED\x10\x042\xb0\x03\n\x16AdminInviteLinkService\x12d\n\x0fListInviteLinks\x12\'.chatto.admin.v1.ListInviteLinksRequest\x1a(.chatto.admin.v1.ListInviteLinksResponse\x12^\n\rGetInviteLink\x12%.chatto.admin.v1.GetInviteLinkRequest\x1a&.chatto.admin.v1.GetInviteLinkResponse\x12g\n\x10CreateInviteLink\x12(.chatto.admin.v1.CreateInviteLinkRequest\x1a).chatto.admin.v1.CreateInviteLinkResponse\x12g\n\x10RevokeInviteLink\x12(.chatto.admin.v1.RevokeInviteLinkRequest\x1a).chatto.admin.v1.RevokeInviteLinkResponseB\x85\x01\n\x13com.chatto.admin.v1B\x10InvitationsProtoP\x01\xa2\x02\x03CAX\xaa\x02\x0fChatto.Admin.V1\xca\x02\x0fChatto\\Admin\\V1\xe2\x02\x1bChatto\\Admin\\V1\\GPBMetadata\xea\x02\x11Chatto::Admin::V1b\x06proto3',
+    b'\n!chatto/admin/v1/invitations.proto\x12\x0fchatto.admin.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1echatto/api/v1/pagination.proto\x1a\x1fgoogle/protobuf/timestamp.proto"\xd7\x02\n\x0eInvitationCode\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n\x04code\x18\x02 \x01(\tR\x04code\x12\x1d\n\ncreated_by\x18\x03 \x01(\tR\tcreatedBy\x129\n\ncreated_at\x18\x04 \x01(\x0b2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n\nexpires_at\x18\x05 \x01(\x0b2\x1a.google.protobuf.TimestampR\texpiresAt\x12=\n\x06status\x18\x06 \x01(\x0e2%.chatto.admin.v1.InvitationCodeStatusR\x06status\x129\n\nrevoked_at\x18\x07 \x01(\x0b2\x1a.google.protobuf.TimestampR\trevokedAt\x12\x12\n\x04note\x18\x08 \x01(\tR\x04note"L\n\x1aListInvitationCodesRequest\x12.\n\x04page\x18\x01 \x01(\x0b2\x1a.chatto.api.v1.PageRequestR\x04page"\x96\x01\n\x1bListInvitationCodesResponse\x12J\n\x10invitation_codes\x18\x01 \x03(\x0b2\x1f.chatto.admin.v1.InvitationCodeR\x0finvitationCodes\x12+\n\x04page\x18\x02 \x01(\x0b2\x17.chatto.api.v1.PageInfoR\x04page"3\n\x18GetInvitationCodeRequest\x12\x17\n\x02id\x18\x01 \x01(\tR\x02idB\x07\xbaH\x04r\x02\x10\x01"e\n\x19GetInvitationCodeResponse\x12H\n\x0finvitation_code\x18\x01 \x01(\x0b2\x1f.chatto.admin.v1.InvitationCodeR\x0einvitationCode";\n\x1bCreateInvitationCodeRequest\x12\x1c\n\x04note\x18\x02 \x01(\tR\x04noteB\x08\xbaH\x05r\x03\x18\xfa\x01"h\n\x1cCreateInvitationCodeResponse\x12H\n\x0finvitation_code\x18\x01 \x01(\x0b2\x1f.chatto.admin.v1.InvitationCodeR\x0einvitationCode"6\n\x1bRevokeInvitationCodeRequest\x12\x17\n\x02id\x18\x01 \x01(\tR\x02idB\x07\xbaH\x04r\x02\x10\x01"h\n\x1cRevokeInvitationCodeResponse\x12H\n\x0finvitation_code\x18\x01 \x01(\x0b2\x1f.chatto.admin.v1.InvitationCodeR\x0einvitationCode*\xca\x01\n\x14InvitationCodeStatus\x12&\n"INVITATION_CODE_STATUS_UNSPECIFIED\x10\x00\x12!\n\x1dINVITATION_CODE_STATUS_ACTIVE\x10\x01\x12"\n\x1eINVITATION_CODE_STATUS_EXPIRED\x10\x02\x12\x1f\n\x1bINVITATION_CODE_STATUS_USED\x10\x03\x12"\n\x1eINVITATION_CODE_STATUS_REVOKED\x10\x042\xe4\x03\n\x1aAdminInvitationCodeService\x12p\n\x13ListInvitationCodes\x12+.chatto.admin.v1.ListInvitationCodesRequest\x1a,.chatto.admin.v1.ListInvitationCodesResponse\x12j\n\x11GetInvitationCode\x12).chatto.admin.v1.GetInvitationCodeRequest\x1a*.chatto.admin.v1.GetInvitationCodeResponse\x12s\n\x14CreateInvitationCode\x12,.chatto.admin.v1.CreateInvitationCodeRequest\x1a-.chatto.admin.v1.CreateInvitationCodeResponse\x12s\n\x14RevokeInvitationCode\x12,.chatto.admin.v1.RevokeInvitationCodeRequest\x1a-.chatto.admin.v1.RevokeInvitationCodeResponseB\x85\x01\n\x13com.chatto.admin.v1B\x10InvitationsProtoP\x01\xa2\x02\x03CAX\xaa\x02\x0fChatto.Admin.V1\xca\x02\x0fChatto\\Admin\\V1\xe2\x02\x1bChatto\\Admin\\V1\\GPBMetadata\xea\x02\x11Chatto::Admin::V1b\x06proto3',
     [
         validate_pb.desc(),
         pagination_pb.desc(),
         timestamp_pb.desc(),
     ],
     {
-        "InviteLink": InviteLink,
-        "ListInviteLinksRequest": ListInviteLinksRequest,
-        "ListInviteLinksResponse": ListInviteLinksResponse,
-        "GetInviteLinkRequest": GetInviteLinkRequest,
-        "GetInviteLinkResponse": GetInviteLinkResponse,
-        "CreateInviteLinkRequest": CreateInviteLinkRequest,
-        "CreateInviteLinkResponse": CreateInviteLinkResponse,
-        "RevokeInviteLinkRequest": RevokeInviteLinkRequest,
-        "RevokeInviteLinkResponse": RevokeInviteLinkResponse,
-        "InviteLinkStatus": InviteLinkStatus,
+        "InvitationCode": InvitationCode,
+        "ListInvitationCodesRequest": ListInvitationCodesRequest,
+        "ListInvitationCodesResponse": ListInvitationCodesResponse,
+        "GetInvitationCodeRequest": GetInvitationCodeRequest,
+        "GetInvitationCodeResponse": GetInvitationCodeResponse,
+        "CreateInvitationCodeRequest": CreateInvitationCodeRequest,
+        "CreateInvitationCodeResponse": CreateInvitationCodeResponse,
+        "RevokeInvitationCodeRequest": RevokeInvitationCodeRequest,
+        "RevokeInvitationCodeResponse": RevokeInvitationCodeResponse,
+        "InvitationCodeStatus": InvitationCodeStatus,
     },
 )
 

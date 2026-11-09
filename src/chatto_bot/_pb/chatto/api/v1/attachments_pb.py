@@ -77,13 +77,15 @@ class Asset(Message[_AssetFields]):
             optional chatto.api.v1.MessageAssetUrl asset_url = 7;
             ```
         thumbnail_asset_url:
-            Signed URL for a transformed image thumbnail.
+            Signed thumbnail image URL, when available. GIFs routed to video processing
+            use the generated video thumbnail without image transform options. Absent
+            when that thumbnail is unavailable.
 
             ```proto
             optional chatto.api.v1.MessageAssetUrl thumbnail_asset_url = 8;
             ```
         video_processing:
-            Video processing state when this asset is a video attachment.
+            Video processing state for videos and animated GIFs.
 
             ```proto
             optional chatto.api.v1.MessageVideoProcessing video_processing = 9;
