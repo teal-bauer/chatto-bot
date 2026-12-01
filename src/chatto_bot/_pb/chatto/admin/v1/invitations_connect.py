@@ -30,8 +30,7 @@ if TYPE_CHECKING:
 class AdminInvitationCodeService(Protocol):
     """
     Issues and manages registration codes. user.invite permits access to own codes.
-    Effective user.manage-invites permits access to all codes and requires
-    privileged mode for human sessions.
+    Effective user.manage-invites permits access to all codes.
     External systems can issue codes with an authorized API credential.
     """
     async def list_invitation_codes(self, request: ListInvitationCodesRequest, ctx: RequestContext[ListInvitationCodesRequest, ListInvitationCodesResponse], /) -> ListInvitationCodesResponse:
@@ -134,8 +133,7 @@ class AdminInvitationCodeServiceASGIApplication(ConnectASGIApplication[AdminInvi
 class AdminInvitationCodeServiceClient(ConnectClient):
     """
     Issues and manages registration codes. user.invite permits access to own codes.
-    Effective user.manage-invites permits access to all codes and requires
-    privileged mode for human sessions.
+    Effective user.manage-invites permits access to all codes.
     External systems can issue codes with an authorized API credential.
     """
     async def list_invitation_codes(
@@ -235,8 +233,7 @@ class AdminInvitationCodeServiceClient(ConnectClient):
 class AdminInvitationCodeServiceSync(Protocol):
     """
     Issues and manages registration codes. user.invite permits access to own codes.
-    Effective user.manage-invites permits access to all codes and requires
-    privileged mode for human sessions.
+    Effective user.manage-invites permits access to all codes.
     External systems can issue codes with an authorized API credential.
     """
     def list_invitation_codes(self, request: ListInvitationCodesRequest, ctx: RequestContext[ListInvitationCodesRequest, ListInvitationCodesResponse], /) -> ListInvitationCodesResponse:
@@ -337,8 +334,7 @@ class AdminInvitationCodeServiceWSGIApplication(ConnectWSGIApplication):
 class AdminInvitationCodeServiceClientSync(ConnectClientSync):
     """
     Issues and manages registration codes. user.invite permits access to own codes.
-    Effective user.manage-invites permits access to all codes and requires
-    privileged mode for human sessions.
+    Effective user.manage-invites permits access to all codes.
     External systems can issue codes with an authorized API credential.
     """
     def list_invitation_codes(

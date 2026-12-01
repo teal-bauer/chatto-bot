@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from .common_pb import ProviderMetadata
 
 
-_ExternalIdentityProviderFields: TypeAlias = Literal["link_url", "linked", "linked_identity_subject_hash", "provider"]
+_ExternalIdentityProviderFields: TypeAlias = Literal["link_url", "linked", "linked_identity_subject_hash", "provider", "reverification_available"]
 
 class ExternalIdentityProvider(Message[_ExternalIdentityProviderFields]):
     """
@@ -56,9 +56,21 @@ class ExternalIdentityProvider(Message[_ExternalIdentityProviderFields]):
             ```proto
             optional chatto.api.v1.ProviderMetadata provider = 8;
             ```
+        reverification_available:
+            True when the signed-in browser can confirm a recent sign-in through this
+            provider by opening `/auth/providers/{id}/reverify` with a `redirect`
+            path. The provider must be an OpenID Connect provider linked to the user,
+            and the request must use a browser cookie session. A successful
+            re-verification marks the current session fresh for 30 minutes and returns
+            with `reverified=1`; a failure returns with an `error` code. Always false
+            for bearer credentials.
+
+            ```proto
+            bool reverification_available = 9;
+            ```
     """
 
-    __slots__ = ("link_url", "linked", "linked_identity_subject_hash", "provider")
+    __slots__ = ("link_url", "linked", "linked_identity_subject_hash", "provider", "reverification_available")
 
     if TYPE_CHECKING:
 
@@ -69,6 +81,7 @@ class ExternalIdentityProvider(Message[_ExternalIdentityProviderFields]):
             linked: bool = False,
             linked_identity_subject_hash: str = "",
             provider: ProviderMetadata | None = None,
+            reverification_available: bool = False,
         ) -> None:
             pass
 
@@ -76,8 +89,9 @@ class ExternalIdentityProvider(Message[_ExternalIdentityProviderFields]):
         linked: bool
         linked_identity_subject_hash: str
         provider: ProviderMetadata | None
+        reverification_available: bool
 
-_LinkedExternalIdentityFields: TypeAlias = Literal["provider_id", "provider_type", "provider_label", "subject_hash", "disconnect_eligibility"]
+_LinkedExternalIdentityFields: TypeAlias = Literal["provider_id", "provider_type", "provider_label", "subject_hash", "disconnect_eligibility", "account_label"]
 
 class LinkedExternalIdentity(Message[_LinkedExternalIdentityFields]):
     """
@@ -118,9 +132,17 @@ class LinkedExternalIdentity(Message[_LinkedExternalIdentityFields]):
             ```proto
             chatto.api.v1.DisconnectEligibility disconnect_eligibility = 5;
             ```
+        account_label:
+            Human-readable name of the linked account at the provider, for example an
+            AT Protocol handle without @. Empty when the server cannot resolve one,
+            including for provider types that do not supply a public account name.
+
+            ```proto
+            string account_label = 6;
+            ```
     """
 
-    __slots__ = ("provider_id", "provider_type", "provider_label", "subject_hash", "disconnect_eligibility")
+    __slots__ = ("provider_id", "provider_type", "provider_label", "subject_hash", "disconnect_eligibility", "account_label")
 
     if TYPE_CHECKING:
 
@@ -132,6 +154,7 @@ class LinkedExternalIdentity(Message[_LinkedExternalIdentityFields]):
             provider_label: str = "",
             subject_hash: str = "",
             disconnect_eligibility: DisconnectEligibility | None = None,
+            account_label: str = "",
         ) -> None:
             pass
 
@@ -140,6 +163,7 @@ class LinkedExternalIdentity(Message[_LinkedExternalIdentityFields]):
         provider_label: str
         subject_hash: str
         disconnect_eligibility: DisconnectEligibility
+        account_label: str
 
 _ListExternalIdentitiesRequestFields: TypeAlias = NoReturn
 
@@ -388,7 +412,7 @@ class DisconnectEligibility(Enum):
 
 
 _DESC = file_desc(
-    b'\n\'chatto/api/v1/external_identities.proto\x12\rchatto.api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1achatto/api/v1/common.proto"\xed\x01\n\x18ExternalIdentityProvider\x12\x19\n\x08link_url\x18\x05 \x01(\tR\x07linkUrl\x12\x16\n\x06linked\x18\x06 \x01(\x08R\x06linked\x12?\n\x1clinked_identity_subject_hash\x18\x07 \x01(\tR\x19linkedIdentitySubjectHash\x12;\n\x08provider\x18\x08 \x01(\x0b2\x1f.chatto.api.v1.ProviderMetadataR\x08providerJ\x04\x08\x01\x10\x05R\x02idR\x04typeR\x05labelR\tlogin_url"\x85\x02\n\x16LinkedExternalIdentity\x12\x1f\n\x0bprovider_id\x18\x01 \x01(\tR\nproviderId\x12#\n\rprovider_type\x18\x02 \x01(\tR\x0cproviderType\x12%\n\x0eprovider_label\x18\x03 \x01(\tR\rproviderLabel\x12!\n\x0csubject_hash\x18\x04 \x01(\tR\x0bsubjectHash\x12[\n\x16disconnect_eligibility\x18\x05 \x01(\x0e2$.chatto.api.v1.DisconnectEligibilityR\x15disconnectEligibility"\x1f\n\x1dListExternalIdentitiesRequest"\xbb\x01\n\x1eListExternalIdentitiesResponse\x12E\n\tproviders\x18\x01 \x03(\x0b2\'.chatto.api.v1.ExternalIdentityProviderR\tproviders\x12R\n\x11linked_identities\x18\x02 \x03(\x0b2%.chatto.api.v1.LinkedExternalIdentityR\x10linkedIdentities"\x9c\x01\n StartExternalIdentityLinkRequest\x12(\n\x0bprovider_id\x18\x01 \x01(\tR\nproviderIdB\x07\xbaH\x04r\x02\x10\x01\x12#\n\rredirect_path\x18\x02 \x01(\tR\x0credirectPath\x12)\n\x10current_password\x18\x03 \x01(\tR\x0fcurrentPassword"@\n!StartExternalIdentityLinkResponse\x12\x1b\n\tstart_url\x18\x01 \x01(\tR\x08startUrl"z\n!DisconnectExternalIdentityRequest\x12*\n\x0csubject_hash\x18\x01 \x01(\tR\x0bsubjectHashB\x07\xbaH\x04r\x02\x10\x01\x12)\n\x10current_password\x18\x02 \x01(\tR\x0fcurrentPassword"8\n"DisconnectExternalIdentityResponseJ\x04\x08\x01\x10\x02R\x0cdisconnected*\xcc\x01\n\x15DisconnectEligibility\x12&\n"DISCONNECT_ELIGIBILITY_UNSPECIFIED\x10\x00\x12"\n\x1eDISCONNECT_ELIGIBILITY_ALLOWED\x10\x01\x126\n2DISCONNECT_ELIGIBILITY_LAST_ENABLED_SIGN_IN_METHOD\x10\x02\x12/\n+DISCONNECT_ELIGIBILITY_DISABLED_BY_OPERATOR\x10\x03B\x82\x01\n\x11com.chatto.api.v1B\x17ExternalIdentitiesProtoP\x01\xa2\x02\x03CAX\xaa\x02\rChatto.Api.V1\xca\x02\rChatto\\Api\\V1\xe2\x02\x19Chatto\\Api\\V1\\GPBMetadata\xea\x02\x0fChatto::Api::V1b\x06proto3',
+    b'\n\'chatto/api/v1/external_identities.proto\x12\rchatto.api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1achatto/api/v1/common.proto"\xa8\x02\n\x18ExternalIdentityProvider\x12\x19\n\x08link_url\x18\x05 \x01(\tR\x07linkUrl\x12\x16\n\x06linked\x18\x06 \x01(\x08R\x06linked\x12?\n\x1clinked_identity_subject_hash\x18\x07 \x01(\tR\x19linkedIdentitySubjectHash\x12;\n\x08provider\x18\x08 \x01(\x0b2\x1f.chatto.api.v1.ProviderMetadataR\x08provider\x129\n\x18reverification_available\x18\t \x01(\x08R\x17reverificationAvailableJ\x04\x08\x01\x10\x05R\x02idR\x04typeR\x05labelR\tlogin_url"\xaa\x02\n\x16LinkedExternalIdentity\x12\x1f\n\x0bprovider_id\x18\x01 \x01(\tR\nproviderId\x12#\n\rprovider_type\x18\x02 \x01(\tR\x0cproviderType\x12%\n\x0eprovider_label\x18\x03 \x01(\tR\rproviderLabel\x12!\n\x0csubject_hash\x18\x04 \x01(\tR\x0bsubjectHash\x12[\n\x16disconnect_eligibility\x18\x05 \x01(\x0e2$.chatto.api.v1.DisconnectEligibilityR\x15disconnectEligibility\x12#\n\raccount_label\x18\x06 \x01(\tR\x0caccountLabel"\x1f\n\x1dListExternalIdentitiesRequest"\xbb\x01\n\x1eListExternalIdentitiesResponse\x12E\n\tproviders\x18\x01 \x03(\x0b2\'.chatto.api.v1.ExternalIdentityProviderR\tproviders\x12R\n\x11linked_identities\x18\x02 \x03(\x0b2%.chatto.api.v1.LinkedExternalIdentityR\x10linkedIdentities"\x9c\x01\n StartExternalIdentityLinkRequest\x12(\n\x0bprovider_id\x18\x01 \x01(\tR\nproviderIdB\x07\xbaH\x04r\x02\x10\x01\x12#\n\rredirect_path\x18\x02 \x01(\tR\x0credirectPath\x12)\n\x10current_password\x18\x03 \x01(\tR\x0fcurrentPassword"@\n!StartExternalIdentityLinkResponse\x12\x1b\n\tstart_url\x18\x01 \x01(\tR\x08startUrl"z\n!DisconnectExternalIdentityRequest\x12*\n\x0csubject_hash\x18\x01 \x01(\tR\x0bsubjectHashB\x07\xbaH\x04r\x02\x10\x01\x12)\n\x10current_password\x18\x02 \x01(\tR\x0fcurrentPassword"8\n"DisconnectExternalIdentityResponseJ\x04\x08\x01\x10\x02R\x0cdisconnected*\xcc\x01\n\x15DisconnectEligibility\x12&\n"DISCONNECT_ELIGIBILITY_UNSPECIFIED\x10\x00\x12"\n\x1eDISCONNECT_ELIGIBILITY_ALLOWED\x10\x01\x126\n2DISCONNECT_ELIGIBILITY_LAST_ENABLED_SIGN_IN_METHOD\x10\x02\x12/\n+DISCONNECT_ELIGIBILITY_DISABLED_BY_OPERATOR\x10\x03B\x82\x01\n\x11com.chatto.api.v1B\x17ExternalIdentitiesProtoP\x01\xa2\x02\x03CAX\xaa\x02\rChatto.Api.V1\xca\x02\rChatto\\Api\\V1\xe2\x02\x19Chatto\\Api\\V1\\GPBMetadata\xea\x02\x0fChatto::Api::V1b\x06proto3',
     [
         validate_pb.desc(),
         common_pb.desc(),

@@ -54,7 +54,7 @@ class AdminUserService(Protocol):
     async def get_user_role_assignments(self, request: GetUserRoleAssignmentsRequest, ctx: RequestContext[GetUserRoleAssignmentsRequest, GetUserRoleAssignmentsResponse], /) -> GetUserRoleAssignmentsResponse:
         """
         Gets explicit roles and current assignment limits for one human user.
-        Requires role.assign, with privileged mode active for human sessions;
+        Requires effective role.assign;
         admin.view-users is not required. Returns NOT_FOUND for an unknown or
         deleted user, and FAILED_PRECONDITION for a bot account.
         """
@@ -100,7 +100,8 @@ class AdminUserService(Protocol):
         """
         Deactivates or reactivates a human account. Requires user.manage-accounts.
         The caller cannot target their own account or an owner account.
-        Deactivation immediately invalidates existing sessions and prevents sign-in.
+        Deactivation invalidates existing sessions within one minute in the worst
+        case and prevents sign-in.
         Reactivation permits new sign-ins; old sessions remain invalid.
         Repeating the current state succeeds without changing it.
         """
@@ -321,7 +322,7 @@ class AdminUserServiceClient(ConnectClient):
     ) -> GetUserRoleAssignmentsResponse:
         """
         Gets explicit roles and current assignment limits for one human user.
-        Requires role.assign, with privileged mode active for human sessions;
+        Requires effective role.assign;
         admin.view-users is not required. Returns NOT_FOUND for an unknown or
         deleted user, and FAILED_PRECONDITION for a bot account.
         """
@@ -469,7 +470,8 @@ class AdminUserServiceClient(ConnectClient):
         """
         Deactivates or reactivates a human account. Requires user.manage-accounts.
         The caller cannot target their own account or an owner account.
-        Deactivation immediately invalidates existing sessions and prevents sign-in.
+        Deactivation invalidates existing sessions within one minute in the worst
+        case and prevents sign-in.
         Reactivation permits new sign-ins; old sessions remain invalid.
         Repeating the current state succeeds without changing it.
         """
@@ -513,7 +515,7 @@ class AdminUserServiceSync(Protocol):
     def get_user_role_assignments(self, request: GetUserRoleAssignmentsRequest, ctx: RequestContext[GetUserRoleAssignmentsRequest, GetUserRoleAssignmentsResponse], /) -> GetUserRoleAssignmentsResponse:
         """
         Gets explicit roles and current assignment limits for one human user.
-        Requires role.assign, with privileged mode active for human sessions;
+        Requires effective role.assign;
         admin.view-users is not required. Returns NOT_FOUND for an unknown or
         deleted user, and FAILED_PRECONDITION for a bot account.
         """
@@ -559,7 +561,8 @@ class AdminUserServiceSync(Protocol):
         """
         Deactivates or reactivates a human account. Requires user.manage-accounts.
         The caller cannot target their own account or an owner account.
-        Deactivation immediately invalidates existing sessions and prevents sign-in.
+        Deactivation invalidates existing sessions within one minute in the worst
+        case and prevents sign-in.
         Reactivation permits new sign-ins; old sessions remain invalid.
         Repeating the current state succeeds without changing it.
         """
@@ -775,7 +778,7 @@ class AdminUserServiceClientSync(ConnectClientSync):
     ) -> GetUserRoleAssignmentsResponse:
         """
         Gets explicit roles and current assignment limits for one human user.
-        Requires role.assign, with privileged mode active for human sessions;
+        Requires effective role.assign;
         admin.view-users is not required. Returns NOT_FOUND for an unknown or
         deleted user, and FAILED_PRECONDITION for a bot account.
         """
@@ -917,7 +920,8 @@ class AdminUserServiceClientSync(ConnectClientSync):
         """
         Deactivates or reactivates a human account. Requires user.manage-accounts.
         The caller cannot target their own account or an owner account.
-        Deactivation immediately invalidates existing sessions and prevents sign-in.
+        Deactivation invalidates existing sessions within one minute in the worst
+        case and prevents sign-in.
         Reactivation permits new sign-ins; old sessions remain invalid.
         Repeating the current state succeeds without changing it.
         """

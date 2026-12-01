@@ -37,7 +37,7 @@ class UserSettings(Message[_UserSettingsFields]):
         timezone:
             Optional IANA timezone override. Absent means no choice has been recorded.
             Empty means the user explicitly chose the browser's local timezone.
-            Both use browser-local time; only absence permits automatic device reporting.
+            Both use browser-local time. Save a named zone only after an explicit user choice.
 
             ```proto
             optional string timezone = 1;
@@ -261,7 +261,7 @@ class ServerViewerState(Message[_ServerViewerStateFields]):
 
         has_unread_rooms: bool
 
-_PrivilegedModeStateFields: TypeAlias = Literal["available", "active", "expires_at"]
+_PrivilegedModeStateFields: TypeAlias = Literal["available", "active", "expires_at", "role_selection"]
 
 class PrivilegedModeState(Message[_PrivilegedModeStateFields]):
     """
@@ -273,14 +273,13 @@ class PrivilegedModeState(Message[_PrivilegedModeStateFields]):
 
     Attributes:
         available:
-            Whether the user has an elevation-required permission entitlement. This
-            includes owner entitlement and explicit allows at any supported scope.
+            Whether the user has an assigned protected role.
 
             ```proto
             bool available = 1;
             ```
         active:
-            Whether elevated permissions are effective for this session now.
+            Whether protected roles have been activated for this session now.
 
             ```proto
             bool active = 2;
@@ -291,9 +290,15 @@ class PrivilegedModeState(Message[_PrivilegedModeStateFields]):
             ```proto
             optional google.protobuf.Timestamp expires_at = 3;
             ```
+        role_selection:
+            Present when this server supports selective activation, even when no roles are available.
+
+            ```proto
+            optional chatto.api.v1.PrivilegedRoleSelection role_selection = 4;
+            ```
     """
 
-    __slots__ = ("available", "active", "expires_at")
+    __slots__ = ("available", "active", "expires_at", "role_selection")
 
     if TYPE_CHECKING:
 
@@ -303,12 +308,46 @@ class PrivilegedModeState(Message[_PrivilegedModeStateFields]):
             available: bool = False,
             active: bool = False,
             expires_at: Timestamp | None = None,
+            role_selection: PrivilegedRoleSelection | None = None,
         ) -> None:
             pass
 
         available: bool
         active: bool
         expires_at: Timestamp | None
+        role_selection: PrivilegedRoleSelection | None
+
+_PrivilegedRoleSelectionFields: TypeAlias = Literal["available_roles"]
+
+class PrivilegedRoleSelection(Message[_PrivilegedRoleSelectionFields]):
+    """
+    Protected roles that the caller can select for this session.
+
+    ```proto
+    message chatto.api.v1.PrivilegedRoleSelection
+    ```
+
+    Attributes:
+        available_roles:
+            Assigned protected roles. An empty list means there are no roles to activate.
+
+            ```proto
+            repeated string available_roles = 1;
+            ```
+    """
+
+    __slots__ = ("available_roles",)
+
+    if TYPE_CHECKING:
+
+        def __init__(
+            self,
+            *,
+            available_roles: list[str] | None = None,
+        ) -> None:
+            pass
+
+        available_roles: list[str]
 
 _GetViewerRequestFields: TypeAlias = NoReturn
 
@@ -398,7 +437,7 @@ _ActivatePrivilegedModeRequestFields: TypeAlias = NoReturn
 
 class ActivatePrivilegedModeRequest(Message[_ActivatePrivilegedModeRequestFields]):
     """
-    Request to activate all currently entitled elevation-required permissions.
+    Request to activate all assigned protected roles.
 
     ```proto
     message chatto.api.v1.ActivatePrivilegedModeRequest
@@ -462,11 +501,91 @@ class ActivatePrivilegedModeResponse(Message[_ActivatePrivilegedModeResponseFiel
         capabilities: ViewerCapabilities | None
         viewer_permissions: ServerViewerPermissions | None
 
+_ActivatePrivilegedRolesRequestFields: TypeAlias = Literal["role_names"]
+
+class ActivatePrivilegedRolesRequest(Message[_ActivatePrivilegedRolesRequestFields]):
+    """
+    Request to activate grants from specific protected roles.
+
+    ```proto
+    message chatto.api.v1.ActivatePrivilegedRolesRequest
+    ```
+
+    Attributes:
+        role_names:
+            One or more assigned protected roles. An empty selection returns INVALID_ARGUMENT for an eligible user.
+
+            ```proto
+            repeated string role_names = 1;
+            ```
+    """
+
+    __slots__ = ("role_names",)
+
+    if TYPE_CHECKING:
+
+        def __init__(
+            self,
+            *,
+            role_names: list[str] | None = None,
+        ) -> None:
+            pass
+
+        role_names: list[str]
+
+_ActivatePrivilegedRolesResponseFields: TypeAlias = Literal["privileged_mode", "capabilities", "viewer_permissions"]
+
+class ActivatePrivilegedRolesResponse(Message[_ActivatePrivilegedRolesResponseFields]):
+    """
+    Result of activating privileged mode for the current session.
+
+    ```proto
+    message chatto.api.v1.ActivatePrivilegedRolesResponse
+    ```
+
+    Attributes:
+        privileged_mode:
+            Current privileged-mode state after activation.
+
+            ```proto
+            optional chatto.api.v1.PrivilegedModeState privileged_mode = 1;
+            ```
+        capabilities:
+            Permission-derived capabilities that are effective after activation.
+
+            ```proto
+            optional chatto.api.v1.ViewerCapabilities capabilities = 2;
+            ```
+        viewer_permissions:
+            Effective server permission decisions after activation.
+
+            ```proto
+            optional chatto.api.v1.ServerViewerPermissions viewer_permissions = 3;
+            ```
+    """
+
+    __slots__ = ("privileged_mode", "capabilities", "viewer_permissions")
+
+    if TYPE_CHECKING:
+
+        def __init__(
+            self,
+            *,
+            privileged_mode: PrivilegedModeState | None = None,
+            capabilities: ViewerCapabilities | None = None,
+            viewer_permissions: ServerViewerPermissions | None = None,
+        ) -> None:
+            pass
+
+        privileged_mode: PrivilegedModeState | None
+        capabilities: ViewerCapabilities | None
+        viewer_permissions: ServerViewerPermissions | None
+
 _DeactivatePrivilegedModeRequestFields: TypeAlias = NoReturn
 
 class DeactivatePrivilegedModeRequest(Message[_DeactivatePrivilegedModeRequestFields]):
     """
-    Request to deactivate all elevation-required permissions for this session.
+    Request to deactivate all selected protected roles for this session.
 
     ```proto
     message chatto.api.v1.DeactivatePrivilegedModeRequest
@@ -572,7 +691,7 @@ class TimeFormat(Enum):
 
 
 _DESC = file_desc(
-    b'\n\x1achatto/api/v1/viewer.proto\x12\rchatto.api.v1\x1a\x1fchatto/api/v1/permissions.proto\x1a#chatto/api/v1/account_actions.proto\x1a\x19chatto/api/v1/users.proto\x1a\x1fgoogle/protobuf/timestamp.proto"\xb7\x01\n\x0cUserSettings\x12\x1f\n\x08timezone\x18\x01 \x01(\tH\x00R\x08timezone\x88\x01\x01\x12:\n\x0btime_format\x18\x02 \x01(\x0e2\x19.chatto.api.v1.TimeFormatR\ntimeFormat\x12*\n\x0eshare_timezone\x18\x03 \x01(\x08H\x01R\rshareTimezone\x88\x01\x01B\x0b\n\t_timezoneB\x11\n\x0f_share_timezone"\xd0\x03\n\nViewerUser\x12,\n\x12has_verified_email\x18\x07 \x01(\x08R\x10hasVerifiedEmail\x127\n\x08settings\x18\x08 \x01(\x0b2\x1b.chatto.api.v1.UserSettingsR\x08settings\x12=\n\x19viewer_can_delete_account\x18\t \x01(\x08R\x16viewerCanDeleteAccountB\x02\x18\x01\x12F\n\x11last_login_change\x18\n \x01(\x0b2\x1a.google.protobuf.TimestampR\x0flastLoginChange\x12-\n\x07profile\x18\x0b \x01(\x0b2\x13.chatto.api.v1.UserR\x07profile\x12!\n\x0chas_password\x18\x0c \x01(\x08R\x0bhasPassword\x127\n\x07actions\x18\r \x01(\x0b2\x1d.chatto.api.v1.AccountActionsR\x07actionsJ\x04\x08\x01\x10\x07R\x02idR\x05loginR\x0cdisplay_nameR\navatar_urlR\rcustom_statusR\x0fpresence_status"\x8b\x01\n\x12ViewerCapabilities\x126\n\x06grants\x18\x01 \x03(\x0b2\x1e.chatto.api.v1.CapabilityGrantR\x06grants\x12=\n\x1bhas_unread_followed_threads\x18\x02 \x01(\x08R\x18hasUnreadFollowedThreads"[\n\x17ServerViewerPermissions\x12@\n\x0bpermissions\x18\x01 \x03(\x0b2\x1e.chatto.api.v1.PermissionGrantR\x0bpermissions"=\n\x11ServerViewerState\x12(\n\x10has_unread_rooms\x18\x01 \x01(\x08R\x0ehasUnreadRooms"\x86\x01\n\x13PrivilegedModeState\x12\x1c\n\tavailable\x18\x01 \x01(\x08R\tavailable\x12\x16\n\x06active\x18\x02 \x01(\x08R\x06active\x129\n\nexpires_at\x18\x03 \x01(\x0b2\x1a.google.protobuf.TimestampR\texpiresAt"\x12\n\x10GetViewerRequest"\xbd\x03\n\x11GetViewerResponse\x12-\n\x04user\x18\x01 \x01(\x0b2\x19.chatto.api.v1.ViewerUserR\x04user\x12E\n\x0ccapabilities\x18\x02 \x01(\x0b2!.chatto.api.v1.ViewerCapabilitiesR\x0ccapabilities\x12U\n\x12viewer_permissions\x18\x05 \x01(\x0b2&.chatto.api.v1.ServerViewerPermissionsR\x11viewerPermissions\x12C\n\x0cviewer_state\x18\x06 \x01(\x0b2 .chatto.api.v1.ServerViewerStateR\x0bviewerState\x12K\n\x0fprivileged_mode\x18\x07 \x01(\x0b2".chatto.api.v1.PrivilegedModeStateR\x0eprivilegedModeJ\x04\x08\x03\x10\x04J\x04\x08\x04\x10\x05R\x1eserver_notification_preferenceR\x1droom_notification_preferences"\x1f\n\x1dActivatePrivilegedModeRequest"\x8b\x02\n\x1eActivatePrivilegedModeResponse\x12K\n\x0fprivileged_mode\x18\x01 \x01(\x0b2".chatto.api.v1.PrivilegedModeStateR\x0eprivilegedMode\x12E\n\x0ccapabilities\x18\x02 \x01(\x0b2!.chatto.api.v1.ViewerCapabilitiesR\x0ccapabilities\x12U\n\x12viewer_permissions\x18\x03 \x01(\x0b2&.chatto.api.v1.ServerViewerPermissionsR\x11viewerPermissions"!\n\x1fDeactivatePrivilegedModeRequest"\x8d\x02\n DeactivatePrivilegedModeResponse\x12K\n\x0fprivileged_mode\x18\x01 \x01(\x0b2".chatto.api.v1.PrivilegedModeStateR\x0eprivilegedMode\x12E\n\x0ccapabilities\x18\x02 \x01(\x0b2!.chatto.api.v1.ViewerCapabilitiesR\x0ccapabilities\x12U\n\x12viewer_permissions\x18\x03 \x01(\x0b2&.chatto.api.v1.ServerViewerPermissionsR\x11viewerPermissions*q\n\nTimeFormat\x12\x1b\n\x17TIME_FORMAT_UNSPECIFIED\x10\x00\x12\x14\n\x10TIME_FORMAT_AUTO\x10\x01\x12\x17\n\x13TIME_FORMAT_12_HOUR\x10\x02\x12\x17\n\x13TIME_FORMAT_24_HOUR\x10\x032\xd3\x02\n\rViewerService\x12N\n\tGetViewer\x12\x1f.chatto.api.v1.GetViewerRequest\x1a .chatto.api.v1.GetViewerResponse\x12u\n\x16ActivatePrivilegedMode\x12,.chatto.api.v1.ActivatePrivilegedModeRequest\x1a-.chatto.api.v1.ActivatePrivilegedModeResponse\x12{\n\x18DeactivatePrivilegedMode\x12..chatto.api.v1.DeactivatePrivilegedModeRequest\x1a/.chatto.api.v1.DeactivatePrivilegedModeResponseBv\n\x11com.chatto.api.v1B\x0bViewerProtoP\x01\xa2\x02\x03CAX\xaa\x02\rChatto.Api.V1\xca\x02\rChatto\\Api\\V1\xe2\x02\x19Chatto\\Api\\V1\\GPBMetadata\xea\x02\x0fChatto::Api::V1b\x06proto3',
+    b'\n\x1achatto/api/v1/viewer.proto\x12\rchatto.api.v1\x1a\x1fchatto/api/v1/permissions.proto\x1a#chatto/api/v1/account_actions.proto\x1a\x19chatto/api/v1/users.proto\x1a\x1fgoogle/protobuf/timestamp.proto"\xb7\x01\n\x0cUserSettings\x12\x1f\n\x08timezone\x18\x01 \x01(\tH\x00R\x08timezone\x88\x01\x01\x12:\n\x0btime_format\x18\x02 \x01(\x0e2\x19.chatto.api.v1.TimeFormatR\ntimeFormat\x12*\n\x0eshare_timezone\x18\x03 \x01(\x08H\x01R\rshareTimezone\x88\x01\x01B\x0b\n\t_timezoneB\x11\n\x0f_share_timezone"\xd0\x03\n\nViewerUser\x12,\n\x12has_verified_email\x18\x07 \x01(\x08R\x10hasVerifiedEmail\x127\n\x08settings\x18\x08 \x01(\x0b2\x1b.chatto.api.v1.UserSettingsR\x08settings\x12=\n\x19viewer_can_delete_account\x18\t \x01(\x08R\x16viewerCanDeleteAccountB\x02\x18\x01\x12F\n\x11last_login_change\x18\n \x01(\x0b2\x1a.google.protobuf.TimestampR\x0flastLoginChange\x12-\n\x07profile\x18\x0b \x01(\x0b2\x13.chatto.api.v1.UserR\x07profile\x12!\n\x0chas_password\x18\x0c \x01(\x08R\x0bhasPassword\x127\n\x07actions\x18\r \x01(\x0b2\x1d.chatto.api.v1.AccountActionsR\x07actionsJ\x04\x08\x01\x10\x07R\x02idR\x05loginR\x0cdisplay_nameR\navatar_urlR\rcustom_statusR\x0fpresence_status"\x8b\x01\n\x12ViewerCapabilities\x126\n\x06grants\x18\x01 \x03(\x0b2\x1e.chatto.api.v1.CapabilityGrantR\x06grants\x12=\n\x1bhas_unread_followed_threads\x18\x02 \x01(\x08R\x18hasUnreadFollowedThreads"[\n\x17ServerViewerPermissions\x12@\n\x0bpermissions\x18\x01 \x03(\x0b2\x1e.chatto.api.v1.PermissionGrantR\x0bpermissions"=\n\x11ServerViewerState\x12(\n\x10has_unread_rooms\x18\x01 \x01(\x08R\x0ehasUnreadRooms"\xd5\x01\n\x13PrivilegedModeState\x12\x1c\n\tavailable\x18\x01 \x01(\x08R\tavailable\x12\x16\n\x06active\x18\x02 \x01(\x08R\x06active\x129\n\nexpires_at\x18\x03 \x01(\x0b2\x1a.google.protobuf.TimestampR\texpiresAt\x12M\n\x0erole_selection\x18\x04 \x01(\x0b2&.chatto.api.v1.PrivilegedRoleSelectionR\rroleSelection"B\n\x17PrivilegedRoleSelection\x12\'\n\x0favailable_roles\x18\x01 \x03(\tR\x0eavailableRoles"\x12\n\x10GetViewerRequest"\xbd\x03\n\x11GetViewerResponse\x12-\n\x04user\x18\x01 \x01(\x0b2\x19.chatto.api.v1.ViewerUserR\x04user\x12E\n\x0ccapabilities\x18\x02 \x01(\x0b2!.chatto.api.v1.ViewerCapabilitiesR\x0ccapabilities\x12U\n\x12viewer_permissions\x18\x05 \x01(\x0b2&.chatto.api.v1.ServerViewerPermissionsR\x11viewerPermissions\x12C\n\x0cviewer_state\x18\x06 \x01(\x0b2 .chatto.api.v1.ServerViewerStateR\x0bviewerState\x12K\n\x0fprivileged_mode\x18\x07 \x01(\x0b2".chatto.api.v1.PrivilegedModeStateR\x0eprivilegedModeJ\x04\x08\x03\x10\x04J\x04\x08\x04\x10\x05R\x1eserver_notification_preferenceR\x1droom_notification_preferences"\x1f\n\x1dActivatePrivilegedModeRequest"\x8b\x02\n\x1eActivatePrivilegedModeResponse\x12K\n\x0fprivileged_mode\x18\x01 \x01(\x0b2".chatto.api.v1.PrivilegedModeStateR\x0eprivilegedMode\x12E\n\x0ccapabilities\x18\x02 \x01(\x0b2!.chatto.api.v1.ViewerCapabilitiesR\x0ccapabilities\x12U\n\x12viewer_permissions\x18\x03 \x01(\x0b2&.chatto.api.v1.ServerViewerPermissionsR\x11viewerPermissions"?\n\x1eActivatePrivilegedRolesRequest\x12\x1d\n\nrole_names\x18\x01 \x03(\tR\troleNames"\x8c\x02\n\x1fActivatePrivilegedRolesResponse\x12K\n\x0fprivileged_mode\x18\x01 \x01(\x0b2".chatto.api.v1.PrivilegedModeStateR\x0eprivilegedMode\x12E\n\x0ccapabilities\x18\x02 \x01(\x0b2!.chatto.api.v1.ViewerCapabilitiesR\x0ccapabilities\x12U\n\x12viewer_permissions\x18\x03 \x01(\x0b2&.chatto.api.v1.ServerViewerPermissionsR\x11viewerPermissions"!\n\x1fDeactivatePrivilegedModeRequest"\x8d\x02\n DeactivatePrivilegedModeResponse\x12K\n\x0fprivileged_mode\x18\x01 \x01(\x0b2".chatto.api.v1.PrivilegedModeStateR\x0eprivilegedMode\x12E\n\x0ccapabilities\x18\x02 \x01(\x0b2!.chatto.api.v1.ViewerCapabilitiesR\x0ccapabilities\x12U\n\x12viewer_permissions\x18\x03 \x01(\x0b2&.chatto.api.v1.ServerViewerPermissionsR\x11viewerPermissions*q\n\nTimeFormat\x12\x1b\n\x17TIME_FORMAT_UNSPECIFIED\x10\x00\x12\x14\n\x10TIME_FORMAT_AUTO\x10\x01\x12\x17\n\x13TIME_FORMAT_12_HOUR\x10\x02\x12\x17\n\x13TIME_FORMAT_24_HOUR\x10\x032\xcd\x03\n\rViewerService\x12N\n\tGetViewer\x12\x1f.chatto.api.v1.GetViewerRequest\x1a .chatto.api.v1.GetViewerResponse\x12u\n\x16ActivatePrivilegedMode\x12,.chatto.api.v1.ActivatePrivilegedModeRequest\x1a-.chatto.api.v1.ActivatePrivilegedModeResponse\x12x\n\x17ActivatePrivilegedRoles\x12-.chatto.api.v1.ActivatePrivilegedRolesRequest\x1a..chatto.api.v1.ActivatePrivilegedRolesResponse\x12{\n\x18DeactivatePrivilegedMode\x12..chatto.api.v1.DeactivatePrivilegedModeRequest\x1a/.chatto.api.v1.DeactivatePrivilegedModeResponseBv\n\x11com.chatto.api.v1B\x0bViewerProtoP\x01\xa2\x02\x03CAX\xaa\x02\rChatto.Api.V1\xca\x02\rChatto\\Api\\V1\xe2\x02\x19Chatto\\Api\\V1\\GPBMetadata\xea\x02\x0fChatto::Api::V1b\x06proto3',
     [
         permissions_pb.desc(),
         account_actions_pb.desc(),
@@ -586,10 +705,13 @@ _DESC = file_desc(
         "ServerViewerPermissions": ServerViewerPermissions,
         "ServerViewerState": ServerViewerState,
         "PrivilegedModeState": PrivilegedModeState,
+        "PrivilegedRoleSelection": PrivilegedRoleSelection,
         "GetViewerRequest": GetViewerRequest,
         "GetViewerResponse": GetViewerResponse,
         "ActivatePrivilegedModeRequest": ActivatePrivilegedModeRequest,
         "ActivatePrivilegedModeResponse": ActivatePrivilegedModeResponse,
+        "ActivatePrivilegedRolesRequest": ActivatePrivilegedRolesRequest,
+        "ActivatePrivilegedRolesResponse": ActivatePrivilegedRolesResponse,
         "DeactivatePrivilegedModeRequest": DeactivatePrivilegedModeRequest,
         "DeactivatePrivilegedModeResponse": DeactivatePrivilegedModeResponse,
         "TimeFormat": TimeFormat,

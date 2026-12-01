@@ -316,7 +316,7 @@ class AdminRoleServiceListMembersResponse(Message[_AdminRoleServiceListMembersRe
         members: list[User]
         page: PageInfo | None
 
-_CreateRoleRequestFields: TypeAlias = Literal["name", "display_name", "description", "pingable"]
+_CreateRoleRequestFields: TypeAlias = Literal["name", "display_name", "description", "pingable", "requires_shield_mode"]
 
 class CreateRoleRequest(Message[_CreateRoleRequestFields]):
     """
@@ -351,9 +351,15 @@ class CreateRoleRequest(Message[_CreateRoleRequestFields]):
             ```proto
             bool pingable = 4;
             ```
+        requires_shield_mode:
+            Grants from this role require explicit selection in Shield Mode.
+
+            ```proto
+            bool requires_shield_mode = 5;
+            ```
     """
 
-    __slots__ = ("name", "display_name", "description", "pingable")
+    __slots__ = ("name", "display_name", "description", "pingable", "requires_shield_mode")
 
     if TYPE_CHECKING:
 
@@ -364,6 +370,7 @@ class CreateRoleRequest(Message[_CreateRoleRequestFields]):
             display_name: str = "",
             description: str = "",
             pingable: bool = False,
+            requires_shield_mode: bool = False,
         ) -> None:
             pass
 
@@ -371,6 +378,7 @@ class CreateRoleRequest(Message[_CreateRoleRequestFields]):
         display_name: str
         description: str
         pingable: bool
+        requires_shield_mode: bool
 
 _CreateRoleResponseFields: TypeAlias = Literal["role"]
 
@@ -404,7 +412,7 @@ class CreateRoleResponse(Message[_CreateRoleResponseFields]):
 
         role: AdminRole | None
 
-_UpdateRoleRequestFields: TypeAlias = Literal["name", "display_name", "description", "pingable", "update_mask"]
+_UpdateRoleRequestFields: TypeAlias = Literal["name", "display_name", "description", "pingable", "requires_shield_mode", "update_mask"]
 
 class UpdateRoleRequest(Message[_UpdateRoleRequestFields]):
     """
@@ -439,9 +447,15 @@ class UpdateRoleRequest(Message[_UpdateRoleRequestFields]):
             ```proto
             optional bool pingable = 4;
             ```
+        requires_shield_mode:
+            Grants from this role require explicit selection in Shield Mode.
+
+            ```proto
+            optional bool requires_shield_mode = 6;
+            ```
         update_mask:
-            Editable fields to apply or reset: display_name, description, pingable.
-            Omit to infer populated fields; * selects all editable fields. An explicit
+            Editable fields to apply or reset: display_name, description, pingable, requires_shield_mode.
+            Omit to infer populated fields. A wildcard selects all metadata fields and includes requires_shield_mode only when its value is supplied. An explicit
             empty mask is invalid. Unselected values are ignored. Selected absent values
             reset the field to its default, subject to field validation.
 
@@ -450,7 +464,7 @@ class UpdateRoleRequest(Message[_UpdateRoleRequestFields]):
             ```
     """
 
-    __slots__ = ("name", "display_name", "description", "pingable", "update_mask")
+    __slots__ = ("name", "display_name", "description", "pingable", "requires_shield_mode", "update_mask")
 
     if TYPE_CHECKING:
 
@@ -461,6 +475,7 @@ class UpdateRoleRequest(Message[_UpdateRoleRequestFields]):
             display_name: str | None = None,
             description: str | None = None,
             pingable: bool | None = None,
+            requires_shield_mode: bool | None = None,
             update_mask: FieldMask | None = None,
         ) -> None:
             pass
@@ -469,6 +484,7 @@ class UpdateRoleRequest(Message[_UpdateRoleRequestFields]):
         display_name: str
         description: str
         pingable: bool
+        requires_shield_mode: bool
         update_mask: FieldMask | None
 
 _UpdateRoleResponseFields: TypeAlias = Literal["role"]
@@ -622,7 +638,7 @@ class ReorderRolesResponse(Message[_ReorderRolesResponseFields]):
 
 
 _DESC = file_desc(
-    b'\n\x1bchatto/admin/v1/roles.proto\x12\x0fchatto.admin.v1\x1a google/protobuf/field_mask.proto\x1a\x1bbuf/validate/validate.proto\x1a\x19chatto/api/v1/roles.proto\x1a\x19chatto/api/v1/users.proto\x1a\x1echatto/api/v1/pagination.proto"\xc9\x02\n\tAdminRole\x12\'\n\x04role\x18\x01 \x01(\x0b2\x13.chatto.api.v1.RoleR\x04role\x12&\n\x0cmember_count\x18\x04 \x01(\x04H\x00R\x0bmemberCount\x88\x01\x01\x129\n\x16permission_grant_count\x18\x05 \x01(\x04H\x01R\x14permissionGrantCount\x88\x01\x01\x12;\n\x17permission_denial_count\x18\x06 \x01(\x04H\x02R\x15permissionDenialCount\x88\x01\x01B\x0f\n\r_member_countB\x19\n\x17_permission_grant_countB\x1a\n\x18_permission_denial_countJ\x04\x08\x02\x10\x03J\x04\x08\x03\x10\x04R\x0bpermissionsR\x12permission_denials"\x12\n\x10ListRolesRequest"\xb3\x01\n\x11ListRolesResponse\x120\n\x05roles\x18\x01 \x03(\x0b2\x1a.chatto.admin.v1.AdminRoleR\x05roles\x125\n\x17viewer_can_manage_roles\x18\x02 \x01(\x08R\x14viewerCanManageRoles\x125\n\x17viewer_can_assign_roles\x18\x03 \x01(\x08R\x14viewerCanAssignRoles"-\n\x0eGetRoleRequest\x12\x1b\n\x04name\x18\x01 \x01(\tR\x04nameB\x07\xbaH\x04r\x02\x10\x01"\xbc\x01\n\x0fGetRoleResponse\x12.\n\x04role\x18\x01 \x01(\x0b2\x1a.chatto.admin.v1.AdminRoleR\x04role\x125\n\x17viewer_can_manage_roles\x18\x03 \x01(\x08R\x14viewerCanManageRoles\x125\n\x17viewer_can_assign_roles\x18\x04 \x01(\x08R\x14viewerCanAssignRolesJ\x04\x08\x02\x10\x03R\x05users"q\n"AdminRoleServiceListMembersRequest\x12\x1b\n\x04name\x18\x01 \x01(\tR\x04nameB\x07\xbaH\x04r\x02\x10\x01\x12.\n\x04page\x18\x02 \x01(\x0b2\x1a.chatto.api.v1.PageRequestR\x04page"\x81\x01\n#AdminRoleServiceListMembersResponse\x12-\n\x07members\x18\x01 \x03(\x0b2\x13.chatto.api.v1.UserR\x07members\x12+\n\x04page\x18\x02 \x01(\x0b2\x17.chatto.api.v1.PageInfoR\x04page"\xa4\x01\n\x11CreateRoleRequest\x12\x1b\n\x04name\x18\x01 \x01(\tR\x04nameB\x07\xbaH\x04r\x02\x10\x01\x12*\n\x0cdisplay_name\x18\x02 \x01(\tR\x0bdisplayNameB\x07\xbaH\x04r\x02\x18P\x12*\n\x0bdescription\x18\x03 \x01(\tR\x0bdescriptionB\x08\xbaH\x05r\x03\x18\xf4\x03\x12\x1a\n\x08pingable\x18\x04 \x01(\x08R\x08pingable"D\n\x12CreateRoleResponse\x12.\n\x04role\x18\x01 \x01(\x0b2\x1a.chatto.admin.v1.AdminRoleR\x04role"\x9e\x02\n\x11UpdateRoleRequest\x12\x1b\n\x04name\x18\x01 \x01(\tR\x04nameB\x07\xbaH\x04r\x02\x10\x01\x12/\n\x0cdisplay_name\x18\x02 \x01(\tH\x00R\x0bdisplayNameB\x07\xbaH\x04r\x02\x18P\x88\x01\x01\x12/\n\x0bdescription\x18\x03 \x01(\tH\x01R\x0bdescriptionB\x08\xbaH\x05r\x03\x18\xf4\x03\x88\x01\x01\x12\x1f\n\x08pingable\x18\x04 \x01(\x08H\x02R\x08pingable\x88\x01\x01\x12;\n\x0bupdate_mask\x18\x05 \x01(\x0b2\x1a.google.protobuf.FieldMaskR\nupdateMaskB\x0f\n\r_display_nameB\x0e\n\x0c_descriptionB\x0b\n\t_pingable"D\n\x12UpdateRoleResponse\x12.\n\x04role\x18\x01 \x01(\x0b2\x1a.chatto.admin.v1.AdminRoleR\x04role"0\n\x11DeleteRoleRequest\x12\x1b\n\x04name\x18\x01 \x01(\tR\x04nameB\x07\xbaH\x04r\x02\x10\x01"#\n\x12DeleteRoleResponseJ\x04\x08\x01\x10\x02R\x07deleted"E\n\x13ReorderRolesRequest\x12.\n\nrole_names\x18\x01 \x03(\tR\troleNamesB\x0f\xbaH\x0c\x92\x01\t\x10\xe8\x07"\x04r\x02\x10\x01"H\n\x14ReorderRolesResponse\x120\n\x05roles\x18\x01 \x03(\x0b2\x1a.chatto.admin.v1.AdminRoleR\x05roles2\x90\x05\n\x10AdminRoleService\x12R\n\tListRoles\x12!.chatto.admin.v1.ListRolesRequest\x1a".chatto.admin.v1.ListRolesResponse\x12L\n\x07GetRole\x12\x1f.chatto.admin.v1.GetRoleRequest\x1a .chatto.admin.v1.GetRoleResponse\x12x\n\x0bListMembers\x123.chatto.admin.v1.AdminRoleServiceListMembersRequest\x1a4.chatto.admin.v1.AdminRoleServiceListMembersResponse\x12U\n\nCreateRole\x12".chatto.admin.v1.CreateRoleRequest\x1a#.chatto.admin.v1.CreateRoleResponse\x12U\n\nUpdateRole\x12".chatto.admin.v1.UpdateRoleRequest\x1a#.chatto.admin.v1.UpdateRoleResponse\x12U\n\nDeleteRole\x12".chatto.admin.v1.DeleteRoleRequest\x1a#.chatto.admin.v1.DeleteRoleResponse\x12[\n\x0cReorderRoles\x12$.chatto.admin.v1.ReorderRolesRequest\x1a%.chatto.admin.v1.ReorderRolesResponseB\x7f\n\x13com.chatto.admin.v1B\nRolesProtoP\x01\xa2\x02\x03CAX\xaa\x02\x0fChatto.Admin.V1\xca\x02\x0fChatto\\Admin\\V1\xe2\x02\x1bChatto\\Admin\\V1\\GPBMetadata\xea\x02\x11Chatto::Admin::V1b\x06proto3',
+    b'\n\x1bchatto/admin/v1/roles.proto\x12\x0fchatto.admin.v1\x1a google/protobuf/field_mask.proto\x1a\x1bbuf/validate/validate.proto\x1a\x19chatto/api/v1/roles.proto\x1a\x19chatto/api/v1/users.proto\x1a\x1echatto/api/v1/pagination.proto"\xc9\x02\n\tAdminRole\x12\'\n\x04role\x18\x01 \x01(\x0b2\x13.chatto.api.v1.RoleR\x04role\x12&\n\x0cmember_count\x18\x04 \x01(\x04H\x00R\x0bmemberCount\x88\x01\x01\x129\n\x16permission_grant_count\x18\x05 \x01(\x04H\x01R\x14permissionGrantCount\x88\x01\x01\x12;\n\x17permission_denial_count\x18\x06 \x01(\x04H\x02R\x15permissionDenialCount\x88\x01\x01B\x0f\n\r_member_countB\x19\n\x17_permission_grant_countB\x1a\n\x18_permission_denial_countJ\x04\x08\x02\x10\x03J\x04\x08\x03\x10\x04R\x0bpermissionsR\x12permission_denials"\x12\n\x10ListRolesRequest"\xb3\x01\n\x11ListRolesResponse\x120\n\x05roles\x18\x01 \x03(\x0b2\x1a.chatto.admin.v1.AdminRoleR\x05roles\x125\n\x17viewer_can_manage_roles\x18\x02 \x01(\x08R\x14viewerCanManageRoles\x125\n\x17viewer_can_assign_roles\x18\x03 \x01(\x08R\x14viewerCanAssignRoles"-\n\x0eGetRoleRequest\x12\x1b\n\x04name\x18\x01 \x01(\tR\x04nameB\x07\xbaH\x04r\x02\x10\x01"\xbc\x01\n\x0fGetRoleResponse\x12.\n\x04role\x18\x01 \x01(\x0b2\x1a.chatto.admin.v1.AdminRoleR\x04role\x125\n\x17viewer_can_manage_roles\x18\x03 \x01(\x08R\x14viewerCanManageRoles\x125\n\x17viewer_can_assign_roles\x18\x04 \x01(\x08R\x14viewerCanAssignRolesJ\x04\x08\x02\x10\x03R\x05users"q\n"AdminRoleServiceListMembersRequest\x12\x1b\n\x04name\x18\x01 \x01(\tR\x04nameB\x07\xbaH\x04r\x02\x10\x01\x12.\n\x04page\x18\x02 \x01(\x0b2\x1a.chatto.api.v1.PageRequestR\x04page"\x81\x01\n#AdminRoleServiceListMembersResponse\x12-\n\x07members\x18\x01 \x03(\x0b2\x13.chatto.api.v1.UserR\x07members\x12+\n\x04page\x18\x02 \x01(\x0b2\x17.chatto.api.v1.PageInfoR\x04page"\xd6\x01\n\x11CreateRoleRequest\x12\x1b\n\x04name\x18\x01 \x01(\tR\x04nameB\x07\xbaH\x04r\x02\x10\x01\x12*\n\x0cdisplay_name\x18\x02 \x01(\tR\x0bdisplayNameB\x07\xbaH\x04r\x02\x18P\x12*\n\x0bdescription\x18\x03 \x01(\tR\x0bdescriptionB\x08\xbaH\x05r\x03\x18\xf4\x03\x12\x1a\n\x08pingable\x18\x04 \x01(\x08R\x08pingable\x120\n\x14requires_shield_mode\x18\x05 \x01(\x08R\x12requiresShieldMode"D\n\x12CreateRoleResponse\x12.\n\x04role\x18\x01 \x01(\x0b2\x1a.chatto.admin.v1.AdminRoleR\x04role"\xee\x02\n\x11UpdateRoleRequest\x12\x1b\n\x04name\x18\x01 \x01(\tR\x04nameB\x07\xbaH\x04r\x02\x10\x01\x12/\n\x0cdisplay_name\x18\x02 \x01(\tH\x00R\x0bdisplayNameB\x07\xbaH\x04r\x02\x18P\x88\x01\x01\x12/\n\x0bdescription\x18\x03 \x01(\tH\x01R\x0bdescriptionB\x08\xbaH\x05r\x03\x18\xf4\x03\x88\x01\x01\x12\x1f\n\x08pingable\x18\x04 \x01(\x08H\x02R\x08pingable\x88\x01\x01\x125\n\x14requires_shield_mode\x18\x06 \x01(\x08H\x03R\x12requiresShieldMode\x88\x01\x01\x12;\n\x0bupdate_mask\x18\x05 \x01(\x0b2\x1a.google.protobuf.FieldMaskR\nupdateMaskB\x0f\n\r_display_nameB\x0e\n\x0c_descriptionB\x0b\n\t_pingableB\x17\n\x15_requires_shield_mode"D\n\x12UpdateRoleResponse\x12.\n\x04role\x18\x01 \x01(\x0b2\x1a.chatto.admin.v1.AdminRoleR\x04role"0\n\x11DeleteRoleRequest\x12\x1b\n\x04name\x18\x01 \x01(\tR\x04nameB\x07\xbaH\x04r\x02\x10\x01"#\n\x12DeleteRoleResponseJ\x04\x08\x01\x10\x02R\x07deleted"E\n\x13ReorderRolesRequest\x12.\n\nrole_names\x18\x01 \x03(\tR\troleNamesB\x0f\xbaH\x0c\x92\x01\t\x10\xe8\x07"\x04r\x02\x10\x01"H\n\x14ReorderRolesResponse\x120\n\x05roles\x18\x01 \x03(\x0b2\x1a.chatto.admin.v1.AdminRoleR\x05roles2\x90\x05\n\x10AdminRoleService\x12R\n\tListRoles\x12!.chatto.admin.v1.ListRolesRequest\x1a".chatto.admin.v1.ListRolesResponse\x12L\n\x07GetRole\x12\x1f.chatto.admin.v1.GetRoleRequest\x1a .chatto.admin.v1.GetRoleResponse\x12x\n\x0bListMembers\x123.chatto.admin.v1.AdminRoleServiceListMembersRequest\x1a4.chatto.admin.v1.AdminRoleServiceListMembersResponse\x12U\n\nCreateRole\x12".chatto.admin.v1.CreateRoleRequest\x1a#.chatto.admin.v1.CreateRoleResponse\x12U\n\nUpdateRole\x12".chatto.admin.v1.UpdateRoleRequest\x1a#.chatto.admin.v1.UpdateRoleResponse\x12U\n\nDeleteRole\x12".chatto.admin.v1.DeleteRoleRequest\x1a#.chatto.admin.v1.DeleteRoleResponse\x12[\n\x0cReorderRoles\x12$.chatto.admin.v1.ReorderRolesRequest\x1a%.chatto.admin.v1.ReorderRolesResponseB\x7f\n\x13com.chatto.admin.v1B\nRolesProtoP\x01\xa2\x02\x03CAX\xaa\x02\x0fChatto.Admin.V1\xca\x02\x0fChatto\\Admin\\V1\xe2\x02\x1bChatto\\Admin\\V1\\GPBMetadata\xea\x02\x11Chatto::Admin::V1b\x06proto3',
     [
         field_mask_pb.desc(),
         validate_pb.desc(),

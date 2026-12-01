@@ -79,6 +79,7 @@ class VoiceCallService(Protocol):
         Requires room membership and call.join. If no call is active, also
         requires call.start. Publishing permissions do not grant admission.
 
+        Returns RESOURCE_EXHAUSTED if a new participant would exceed the server limit.
         Returns joined=false when LiveKit is not configured.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
@@ -88,6 +89,9 @@ class VoiceCallService(Protocol):
         Issues a LiveKit token for joining the room's active call.
 
         Requires room membership and call.join. A call must already be active.
+        On a server with a participant limit, this request also reserves a place
+        in the call. It returns RESOURCE_EXHAUSTED if the call needs a new place
+        and the server is full.
         The token permits microphone, camera, and screen-share sources only when
         call.voice, call.camera, and call.screenshare respectively allow them.
         A caller without publishing permissions can listen and watch.
@@ -363,6 +367,7 @@ class VoiceCallServiceClient(ConnectClient):
         Requires room membership and call.join. If no call is active, also
         requires call.start. Publishing permissions do not grant admission.
 
+        Returns RESOURCE_EXHAUSTED if a new participant would exceed the server limit.
         Returns joined=false when LiveKit is not configured.
         """
         return await self.execute_unary(
@@ -389,6 +394,9 @@ class VoiceCallServiceClient(ConnectClient):
         Issues a LiveKit token for joining the room's active call.
 
         Requires room membership and call.join. A call must already be active.
+        On a server with a participant limit, this request also reserves a place
+        in the call. It returns RESOURCE_EXHAUSTED if the call needs a new place
+        and the server is full.
         The token permits microphone, camera, and screen-share sources only when
         call.voice, call.camera, and call.screenshare respectively allow them.
         A caller without publishing permissions can listen and watch.
@@ -524,6 +532,7 @@ class VoiceCallServiceSync(Protocol):
         Requires room membership and call.join. If no call is active, also
         requires call.start. Publishing permissions do not grant admission.
 
+        Returns RESOURCE_EXHAUSTED if a new participant would exceed the server limit.
         Returns joined=false when LiveKit is not configured.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
@@ -533,6 +542,9 @@ class VoiceCallServiceSync(Protocol):
         Issues a LiveKit token for joining the room's active call.
 
         Requires room membership and call.join. A call must already be active.
+        On a server with a participant limit, this request also reserves a place
+        in the call. It returns RESOURCE_EXHAUSTED if the call needs a new place
+        and the server is full.
         The token permits microphone, camera, and screen-share sources only when
         call.voice, call.camera, and call.screenshare respectively allow them.
         A caller without publishing permissions can listen and watch.
@@ -802,6 +814,7 @@ class VoiceCallServiceClientSync(ConnectClientSync):
         Requires room membership and call.join. If no call is active, also
         requires call.start. Publishing permissions do not grant admission.
 
+        Returns RESOURCE_EXHAUSTED if a new participant would exceed the server limit.
         Returns joined=false when LiveKit is not configured.
         """
         return self.execute_unary(
@@ -827,6 +840,9 @@ class VoiceCallServiceClientSync(ConnectClientSync):
         Issues a LiveKit token for joining the room's active call.
 
         Requires room membership and call.join. A call must already be active.
+        On a server with a participant limit, this request also reserves a place
+        in the call. It returns RESOURCE_EXHAUSTED if the call needs a new place
+        and the server is full.
         The token permits microphone, camera, and screen-share sources only when
         call.voice, call.camera, and call.screenshare respectively allow them.
         A caller without publishing permissions can listen and watch.

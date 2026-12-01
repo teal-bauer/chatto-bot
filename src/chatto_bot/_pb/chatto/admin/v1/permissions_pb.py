@@ -353,8 +353,7 @@ class PermissionMatrixCell(Message[_PermissionMatrixCellFields]):
             chatto.admin.v1.PermissionDecision effective = 4;
             ```
         allow_permitted:
-            Whether an explicit allow may currently be stored for this target. Absent
-            when no additional delegation ceiling applies.
+            Whether the bot owner's assigned permissions allow this grant. Absent for other targets.
 
             ```proto
             optional bool allow_permitted = 5;

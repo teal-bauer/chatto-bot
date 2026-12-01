@@ -16,7 +16,7 @@ from connectrpc.server import ConnectASGIApplication, ConnectWSGIApplication, DE
 from protobuf import DescService
 
 from . import viewer_pb
-from .viewer_pb import ActivatePrivilegedModeRequest, ActivatePrivilegedModeResponse, DeactivatePrivilegedModeRequest, DeactivatePrivilegedModeResponse, GetViewerRequest, GetViewerResponse
+from .viewer_pb import ActivatePrivilegedModeRequest, ActivatePrivilegedModeResponse, ActivatePrivilegedRolesRequest, ActivatePrivilegedRolesResponse, DeactivatePrivilegedModeRequest, DeactivatePrivilegedModeResponse, GetViewerRequest, GetViewerResponse
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Iterable, Mapping
@@ -40,15 +40,29 @@ class ViewerService(Protocol):
 
     async def activate_privileged_mode(self, request: ActivatePrivilegedModeRequest, ctx: RequestContext[ActivatePrivilegedModeRequest, ActivatePrivilegedModeResponse], /) -> ActivatePrivilegedModeResponse:
         """
-        Activates elevation-required permissions for a fixed, non-sliding window.
-        Returns FAILED_PRECONDITION when the caller is a bot or has no eligible
-        permission entitlement.
+        Starts a window of up to 15 minutes with all currently assigned protected roles.
+        During an active window, a retry keeps the stored selection and deadline,
+        even if all selected roles have been revoked. Deactivate to change the selection.
+        Returns FAILED_PRECONDITION for a bot or when starting a new activation
+        without any assigned protected roles.
+        """
+        raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
+
+    async def activate_privileged_roles(self, request: ActivatePrivilegedRolesRequest, ctx: RequestContext[ActivatePrivilegedRolesRequest, ActivatePrivilegedRolesResponse], /) -> ActivatePrivilegedRolesResponse:
+        """
+        Activates the selected protected roles for up to 15 minutes.
+        Each request, including a retry, returns FAILED_PRECONDITION for a bot or
+        a caller with no assigned protected roles. Otherwise an empty selection
+        returns INVALID_ARGUMENT, and an unavailable role returns PERMISSION_DENIED.
+        During an active window, a retry with the same eligible selection keeps the
+        deadline. A different eligible selection returns INVALID_ARGUMENT. Deactivate
+        before changing the selection. A rejected retry preserves the selection and deadline.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
     async def deactivate_privileged_mode(self, request: DeactivatePrivilegedModeRequest, ctx: RequestContext[DeactivatePrivilegedModeRequest, DeactivatePrivilegedModeResponse], /) -> DeactivatePrivilegedModeResponse:
         """
-        Deactivates elevation-required permissions immediately. Returns
+        Deactivates the selected protected roles immediately. Returns
         FAILED_PRECONDITION when the caller is a bot.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
@@ -90,6 +104,16 @@ class ViewerServiceASGIApplication(ConnectASGIApplication[ViewerService]):
                         idempotency_level=IdempotencyLevel.UNKNOWN,
                     ),
                     function=svc.activate_privileged_mode,
+                ),
+                "/chatto.api.v1.ViewerService/ActivatePrivilegedRoles": Endpoint.unary(
+                    method=MethodInfo(
+                        name="ActivatePrivilegedRoles",
+                        service_name="chatto.api.v1.ViewerService",
+                        input=ActivatePrivilegedRolesRequest,
+                        output=ActivatePrivilegedRolesResponse,
+                        idempotency_level=IdempotencyLevel.UNKNOWN,
+                    ),
+                    function=svc.activate_privileged_roles,
                 ),
                 "/chatto.api.v1.ViewerService/DeactivatePrivilegedMode": Endpoint.unary(
                     method=MethodInfo(
@@ -150,9 +174,11 @@ class ViewerServiceClient(ConnectClient):
         timeout_ms: int | None = None,
     ) -> ActivatePrivilegedModeResponse:
         """
-        Activates elevation-required permissions for a fixed, non-sliding window.
-        Returns FAILED_PRECONDITION when the caller is a bot or has no eligible
-        permission entitlement.
+        Starts a window of up to 15 minutes with all currently assigned protected roles.
+        During an active window, a retry keeps the stored selection and deadline,
+        even if all selected roles have been revoked. Deactivate to change the selection.
+        Returns FAILED_PRECONDITION for a bot or when starting a new activation
+        without any assigned protected roles.
         """
         return await self.execute_unary(
             request=request,
@@ -167,6 +193,35 @@ class ViewerServiceClient(ConnectClient):
             timeout_ms=timeout_ms,
         )
 
+    async def activate_privileged_roles(
+        self,
+        request: ActivatePrivilegedRolesRequest,
+        *,
+        headers: Headers | Mapping[str, str] | None = None, 
+        timeout_ms: int | None = None,
+    ) -> ActivatePrivilegedRolesResponse:
+        """
+        Activates the selected protected roles for up to 15 minutes.
+        Each request, including a retry, returns FAILED_PRECONDITION for a bot or
+        a caller with no assigned protected roles. Otherwise an empty selection
+        returns INVALID_ARGUMENT, and an unavailable role returns PERMISSION_DENIED.
+        During an active window, a retry with the same eligible selection keeps the
+        deadline. A different eligible selection returns INVALID_ARGUMENT. Deactivate
+        before changing the selection. A rejected retry preserves the selection and deadline.
+        """
+        return await self.execute_unary(
+            request=request,
+            method=MethodInfo(
+                name="ActivatePrivilegedRoles",
+                service_name="chatto.api.v1.ViewerService",
+                input=ActivatePrivilegedRolesRequest,
+                output=ActivatePrivilegedRolesResponse,
+                idempotency_level=IdempotencyLevel.UNKNOWN,
+            ),
+            headers=headers,
+            timeout_ms=timeout_ms,
+        )
+
     async def deactivate_privileged_mode(
         self,
         request: DeactivatePrivilegedModeRequest,
@@ -175,7 +230,7 @@ class ViewerServiceClient(ConnectClient):
         timeout_ms: int | None = None,
     ) -> DeactivatePrivilegedModeResponse:
         """
-        Deactivates elevation-required permissions immediately. Returns
+        Deactivates the selected protected roles immediately. Returns
         FAILED_PRECONDITION when the caller is a bot.
         """
         return await self.execute_unary(
@@ -204,15 +259,29 @@ class ViewerServiceSync(Protocol):
 
     def activate_privileged_mode(self, request: ActivatePrivilegedModeRequest, ctx: RequestContext[ActivatePrivilegedModeRequest, ActivatePrivilegedModeResponse], /) -> ActivatePrivilegedModeResponse:
         """
-        Activates elevation-required permissions for a fixed, non-sliding window.
-        Returns FAILED_PRECONDITION when the caller is a bot or has no eligible
-        permission entitlement.
+        Starts a window of up to 15 minutes with all currently assigned protected roles.
+        During an active window, a retry keeps the stored selection and deadline,
+        even if all selected roles have been revoked. Deactivate to change the selection.
+        Returns FAILED_PRECONDITION for a bot or when starting a new activation
+        without any assigned protected roles.
+        """
+        raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
+
+    def activate_privileged_roles(self, request: ActivatePrivilegedRolesRequest, ctx: RequestContext[ActivatePrivilegedRolesRequest, ActivatePrivilegedRolesResponse], /) -> ActivatePrivilegedRolesResponse:
+        """
+        Activates the selected protected roles for up to 15 minutes.
+        Each request, including a retry, returns FAILED_PRECONDITION for a bot or
+        a caller with no assigned protected roles. Otherwise an empty selection
+        returns INVALID_ARGUMENT, and an unavailable role returns PERMISSION_DENIED.
+        During an active window, a retry with the same eligible selection keeps the
+        deadline. A different eligible selection returns INVALID_ARGUMENT. Deactivate
+        before changing the selection. A rejected retry preserves the selection and deadline.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
     def deactivate_privileged_mode(self, request: DeactivatePrivilegedModeRequest, ctx: RequestContext[DeactivatePrivilegedModeRequest, DeactivatePrivilegedModeResponse], /) -> DeactivatePrivilegedModeResponse:
         """
-        Deactivates elevation-required permissions immediately. Returns
+        Deactivates the selected protected roles immediately. Returns
         FAILED_PRECONDITION when the caller is a bot.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
@@ -252,6 +321,16 @@ class ViewerServiceWSGIApplication(ConnectWSGIApplication):
                         idempotency_level=IdempotencyLevel.UNKNOWN,
                     ),
                     function=service.activate_privileged_mode,
+                ),
+                "/chatto.api.v1.ViewerService/ActivatePrivilegedRoles": EndpointSync.unary(
+                    method=MethodInfo(
+                        name="ActivatePrivilegedRoles",
+                        service_name="chatto.api.v1.ViewerService",
+                        input=ActivatePrivilegedRolesRequest,
+                        output=ActivatePrivilegedRolesResponse,
+                        idempotency_level=IdempotencyLevel.UNKNOWN,
+                    ),
+                    function=service.activate_privileged_roles,
                 ),
                 "/chatto.api.v1.ViewerService/DeactivatePrivilegedMode": EndpointSync.unary(
                     method=MethodInfo(
@@ -311,9 +390,11 @@ class ViewerServiceClientSync(ConnectClientSync):
         timeout_ms: int | None = None,
     ) -> ActivatePrivilegedModeResponse:
         """
-        Activates elevation-required permissions for a fixed, non-sliding window.
-        Returns FAILED_PRECONDITION when the caller is a bot or has no eligible
-        permission entitlement.
+        Starts a window of up to 15 minutes with all currently assigned protected roles.
+        During an active window, a retry keeps the stored selection and deadline,
+        even if all selected roles have been revoked. Deactivate to change the selection.
+        Returns FAILED_PRECONDITION for a bot or when starting a new activation
+        without any assigned protected roles.
         """
         return self.execute_unary(
             request=request,
@@ -327,6 +408,34 @@ class ViewerServiceClientSync(ConnectClientSync):
             headers=headers,
             timeout_ms=timeout_ms,
         )
+    def activate_privileged_roles(
+        self,
+        request: ActivatePrivilegedRolesRequest,
+        *,
+        headers: Headers | Mapping[str, str] | None = None, 
+        timeout_ms: int | None = None,
+    ) -> ActivatePrivilegedRolesResponse:
+        """
+        Activates the selected protected roles for up to 15 minutes.
+        Each request, including a retry, returns FAILED_PRECONDITION for a bot or
+        a caller with no assigned protected roles. Otherwise an empty selection
+        returns INVALID_ARGUMENT, and an unavailable role returns PERMISSION_DENIED.
+        During an active window, a retry with the same eligible selection keeps the
+        deadline. A different eligible selection returns INVALID_ARGUMENT. Deactivate
+        before changing the selection. A rejected retry preserves the selection and deadline.
+        """
+        return self.execute_unary(
+            request=request,
+            method=MethodInfo(
+                name="ActivatePrivilegedRoles",
+                service_name="chatto.api.v1.ViewerService",
+                input=ActivatePrivilegedRolesRequest,
+                output=ActivatePrivilegedRolesResponse,
+                idempotency_level=IdempotencyLevel.UNKNOWN,
+            ),
+            headers=headers,
+            timeout_ms=timeout_ms,
+        )
     def deactivate_privileged_mode(
         self,
         request: DeactivatePrivilegedModeRequest,
@@ -335,7 +444,7 @@ class ViewerServiceClientSync(ConnectClientSync):
         timeout_ms: int | None = None,
     ) -> DeactivatePrivilegedModeResponse:
         """
-        Deactivates elevation-required permissions immediately. Returns
+        Deactivates the selected protected roles immediately. Returns
         FAILED_PRECONDITION when the caller is a bot.
         """
         return self.execute_unary(

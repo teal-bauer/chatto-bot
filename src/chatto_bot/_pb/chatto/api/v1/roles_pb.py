@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from protobuf import DescFile
 
 
-_RoleFields: TypeAlias = Literal["name", "display_name", "description", "is_system", "position", "pingable"]
+_RoleFields: TypeAlias = Literal["name", "display_name", "description", "is_system", "position", "pingable", "requires_shield_mode"]
 
 class Role(Message[_RoleFields]):
     """
@@ -64,9 +64,15 @@ class Role(Message[_RoleFields]):
             ```proto
             bool pingable = 6;
             ```
+        requires_shield_mode:
+            Grants from this role require explicit selection in Shield Mode.
+
+            ```proto
+            bool requires_shield_mode = 7;
+            ```
     """
 
-    __slots__ = ("name", "display_name", "description", "is_system", "position", "pingable")
+    __slots__ = ("name", "display_name", "description", "is_system", "position", "pingable", "requires_shield_mode")
 
     if TYPE_CHECKING:
 
@@ -79,6 +85,7 @@ class Role(Message[_RoleFields]):
             is_system: bool = False,
             position: int = 0,
             pingable: bool = False,
+            requires_shield_mode: bool = False,
         ) -> None:
             pass
 
@@ -88,6 +95,7 @@ class Role(Message[_RoleFields]):
         is_system: bool
         position: int
         pingable: bool
+        requires_shield_mode: bool
 
 _ListRolesRequestFields: TypeAlias = NoReturn
 
@@ -272,7 +280,7 @@ class BatchGetRolesResponse(Message[_BatchGetRolesResponseFields]):
 
 
 _DESC = file_desc(
-    b'\n\x19chatto/api/v1/roles.proto\x12\rchatto.api.v1\x1a\x1bbuf/validate/validate.proto"\xb4\x01\n\x04Role\x12\x12\n\x04name\x18\x01 \x01(\tR\x04name\x12!\n\x0cdisplay_name\x18\x02 \x01(\tR\x0bdisplayName\x12 \n\x0bdescription\x18\x03 \x01(\tR\x0bdescription\x12\x1b\n\tis_system\x18\x04 \x01(\x08R\x08isSystem\x12\x1a\n\x08position\x18\x05 \x01(\x05R\x08position\x12\x1a\n\x08pingable\x18\x06 \x01(\x08R\x08pingable"\x12\n\x10ListRolesRequest">\n\x11ListRolesResponse\x12)\n\x05roles\x18\x01 \x03(\x0b2\x13.chatto.api.v1.RoleR\x05roles"-\n\x0eGetRoleRequest\x12\x1b\n\x04name\x18\x01 \x01(\tR\x04nameB\x07\xbaH\x04r\x02\x10\x01":\n\x0fGetRoleResponse\x12\'\n\x04role\x18\x01 \x01(\x0b2\x13.chatto.api.v1.RoleR\x04role">\n\x14BatchGetRolesRequest\x12&\n\x05names\x18\x01 \x03(\tR\x05namesB\x10\xbaH\r\x92\x01\n\x08\x01\x10d"\x04r\x02\x10\x01"B\n\x15BatchGetRolesResponse\x12)\n\x05roles\x18\x01 \x03(\x0b2\x13.chatto.api.v1.RoleR\x05roles2\x83\x02\n\x0bRoleService\x12N\n\tListRoles\x12\x1f.chatto.api.v1.ListRolesRequest\x1a .chatto.api.v1.ListRolesResponse\x12H\n\x07GetRole\x12\x1d.chatto.api.v1.GetRoleRequest\x1a\x1e.chatto.api.v1.GetRoleResponse\x12Z\n\rBatchGetRoles\x12#.chatto.api.v1.BatchGetRolesRequest\x1a$.chatto.api.v1.BatchGetRolesResponseBu\n\x11com.chatto.api.v1B\nRolesProtoP\x01\xa2\x02\x03CAX\xaa\x02\rChatto.Api.V1\xca\x02\rChatto\\Api\\V1\xe2\x02\x19Chatto\\Api\\V1\\GPBMetadata\xea\x02\x0fChatto::Api::V1b\x06proto3',
+    b'\n\x19chatto/api/v1/roles.proto\x12\rchatto.api.v1\x1a\x1bbuf/validate/validate.proto"\xe6\x01\n\x04Role\x12\x12\n\x04name\x18\x01 \x01(\tR\x04name\x12!\n\x0cdisplay_name\x18\x02 \x01(\tR\x0bdisplayName\x12 \n\x0bdescription\x18\x03 \x01(\tR\x0bdescription\x12\x1b\n\tis_system\x18\x04 \x01(\x08R\x08isSystem\x12\x1a\n\x08position\x18\x05 \x01(\x05R\x08position\x12\x1a\n\x08pingable\x18\x06 \x01(\x08R\x08pingable\x120\n\x14requires_shield_mode\x18\x07 \x01(\x08R\x12requiresShieldMode"\x12\n\x10ListRolesRequest">\n\x11ListRolesResponse\x12)\n\x05roles\x18\x01 \x03(\x0b2\x13.chatto.api.v1.RoleR\x05roles"-\n\x0eGetRoleRequest\x12\x1b\n\x04name\x18\x01 \x01(\tR\x04nameB\x07\xbaH\x04r\x02\x10\x01":\n\x0fGetRoleResponse\x12\'\n\x04role\x18\x01 \x01(\x0b2\x13.chatto.api.v1.RoleR\x04role">\n\x14BatchGetRolesRequest\x12&\n\x05names\x18\x01 \x03(\tR\x05namesB\x10\xbaH\r\x92\x01\n\x08\x01\x10d"\x04r\x02\x10\x01"B\n\x15BatchGetRolesResponse\x12)\n\x05roles\x18\x01 \x03(\x0b2\x13.chatto.api.v1.RoleR\x05roles2\x83\x02\n\x0bRoleService\x12N\n\tListRoles\x12\x1f.chatto.api.v1.ListRolesRequest\x1a .chatto.api.v1.ListRolesResponse\x12H\n\x07GetRole\x12\x1d.chatto.api.v1.GetRoleRequest\x1a\x1e.chatto.api.v1.GetRoleResponse\x12Z\n\rBatchGetRoles\x12#.chatto.api.v1.BatchGetRolesRequest\x1a$.chatto.api.v1.BatchGetRolesResponseBu\n\x11com.chatto.api.v1B\nRolesProtoP\x01\xa2\x02\x03CAX\xaa\x02\rChatto.Api.V1\xca\x02\rChatto\\Api\\V1\xe2\x02\x19Chatto\\Api\\V1\\GPBMetadata\xea\x02\x0fChatto::Api::V1b\x06proto3',
     [
         validate_pb.desc(),
     ],

@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from .common_pb import ImageUpload
     from .member_directory_pb import DirectoryMember
     from .pagination_pb import PageInfo, PageRequest
-    from .users_pb import User
+    from .users_pb import User, VerifiedIdentity
 
 
 _ListUsersRequestFields: TypeAlias = Literal["search", "page"]
@@ -107,7 +107,7 @@ class ListUsersResponse(Message[_ListUsersResponseFields]):
         users: list[DirectoryMember]
         page: PageInfo | None
 
-_GetUserRequestFields: TypeAlias = Literal["user_id", "login"]
+_GetUserRequestFields: TypeAlias = Literal["user_id", "login", "include_verified_identities"]
 
 class GetUserRequest(Message[_GetUserRequestFields]):
     """
@@ -122,9 +122,15 @@ class GetUserRequest(Message[_GetUserRequestFields]):
             ```proto
             oneof target
             ```
+        include_verified_identities:
+            Include public identities that this server has verified for the user.
+
+            ```proto
+            bool include_verified_identities = 3;
+            ```
     """
 
-    __slots__ = ("target",)
+    __slots__ = ("include_verified_identities", "target")
 
     if TYPE_CHECKING:
 
@@ -132,12 +138,14 @@ class GetUserRequest(Message[_GetUserRequestFields]):
             self,
             *,
             target: Oneof[Literal["user_id"], str] | Oneof[Literal["login"], str] | None = None,
+            include_verified_identities: bool = False,
         ) -> None:
             pass
 
         target: Oneof[Literal["user_id"], str] | Oneof[Literal["login"], str] | None
+        include_verified_identities: bool
 
-_GetUserResponseFields: TypeAlias = Literal["user"]
+_GetUserResponseFields: TypeAlias = Literal["user", "verified_identities"]
 
 class GetUserResponse(Message[_GetUserResponseFields]):
     """
@@ -154,9 +162,15 @@ class GetUserResponse(Message[_GetUserResponseFields]):
             ```proto
             optional chatto.api.v1.DirectoryMember user = 1;
             ```
+        verified_identities:
+            Public identities, ordered by method and value. Empty unless requested.
+
+            ```proto
+            repeated chatto.api.v1.VerifiedIdentity verified_identities = 2;
+            ```
     """
 
-    __slots__ = ("user",)
+    __slots__ = ("user", "verified_identities")
 
     if TYPE_CHECKING:
 
@@ -164,10 +178,12 @@ class GetUserResponse(Message[_GetUserResponseFields]):
             self,
             *,
             user: DirectoryMember | None = None,
+            verified_identities: list[VerifiedIdentity] | None = None,
         ) -> None:
             pass
 
         user: DirectoryMember | None
+        verified_identities: list[VerifiedIdentity]
 
 _BatchGetUsersRequestFields: TypeAlias = Literal["user_ids"]
 
@@ -477,7 +493,7 @@ class DeleteAvatarResponse(Message[_DeleteAvatarResponseFields]):
 
 
 _DESC = file_desc(
-    b'\n chatto/api/v1/user_service.proto\x12\rchatto.api.v1\x1a google/protobuf/field_mask.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1achatto/api/v1/common.proto\x1a$chatto/api/v1/member_directory.proto\x1a\x1echatto/api/v1/pagination.proto\x1a\x19chatto/api/v1/users.proto"~\n\x10ListUsersRequest\x12\x1f\n\x06search\x18\x01 \x01(\tR\x06searchB\x07\xbaH\x04r\x02\x18d\x12.\n\x04page\x18\x04 \x01(\x0b2\x1a.chatto.api.v1.PageRequestR\x04pageJ\x04\x08\x02\x10\x03J\x04\x08\x03\x10\x04R\x05limitR\x06offset"\x99\x01\n\x11ListUsersResponse\x124\n\x05users\x18\x01 \x03(\x0b2\x1e.chatto.api.v1.DirectoryMemberR\x05users\x12+\n\x04page\x18\x04 \x01(\x0b2\x17.chatto.api.v1.PageInfoR\x04pageJ\x04\x08\x02\x10\x03J\x04\x08\x03\x10\x04R\x0btotal_countR\x08has_more"_\n\x0eGetUserRequest\x12"\n\x07user_id\x18\x01 \x01(\tH\x00R\x06userIdB\x07\xbaH\x04r\x02\x10\x01\x12\x1f\n\x05login\x18\x02 \x01(\tH\x00R\x05loginB\x07\xbaH\x04r\x02\x10\x01B\x08\n\x06target"E\n\x0fGetUserResponse\x122\n\x04user\x18\x01 \x01(\x0b2\x1e.chatto.api.v1.DirectoryMemberR\x04user"C\n\x14BatchGetUsersRequest\x12+\n\x08user_ids\x18\x01 \x03(\tR\x07userIdsB\x10\xbaH\r\x92\x01\n\x08\x01\x10d"\x04r\x02\x10\x01"M\n\x15BatchGetUsersResponse\x124\n\x05users\x18\x01 \x03(\x0b2\x1e.chatto.api.v1.DirectoryMemberR\x05users"\x96\x02\n\x18UpdateUserProfileRequest\x12 \n\x07user_id\x18\x01 \x01(\tR\x06userIdB\x07\xbaH\x04r\x02\x10\x01\x121\n\x0cdisplay_name\x18\x02 \x01(\tH\x00R\x0bdisplayNameB\t\xbaH\x06r\x04\x10\x01\x18 \x88\x01\x01\x12$\n\x05login\x18\x03 \x01(\tH\x01R\x05loginB\t\xbaH\x06r\x04\x10\x02\x18 \x88\x01\x01\x12\x1f\n\x03bio\x18\x04 \x01(\tH\x02R\x03bioB\x08\xbaH\x05r\x03\x18\xe8\x07\x88\x01\x01\x12;\n\x0bupdate_mask\x18\x05 \x01(\x0b2\x1a.google.protobuf.FieldMaskR\nupdateMaskB\x0f\n\r_display_nameB\x08\n\x06_loginB\x06\n\x04_bio"D\n\x19UpdateUserProfileResponse\x12\'\n\x04user\x18\x01 \x01(\x0b2\x13.chatto.api.v1.UserR\x04user"\x87\x01\n\x13UploadAvatarRequest\x120\n\x05image\x18\x04 \x01(\x0b2\x1a.chatto.api.v1.ImageUploadR\x05image\x12 \n\x07user_id\x18\x05 \x01(\tR\x06userIdB\x07\xbaH\x04r\x02\x10\x01J\x04\x08\x01\x10\x04R\x08filenameR\x0ccontent_type"?\n\x14UploadAvatarResponse\x12\'\n\x04user\x18\x01 \x01(\x0b2\x13.chatto.api.v1.UserR\x04user"7\n\x13DeleteAvatarRequest\x12 \n\x07user_id\x18\x01 \x01(\tR\x06userIdB\x07\xbaH\x04r\x02\x10\x01"?\n\x14DeleteAvatarResponse\x12\'\n\x04user\x18\x01 \x01(\x0b2\x13.chatto.api.v1.UserR\x04user2\xa2\x04\n\x0bUserService\x12N\n\tListUsers\x12\x1f.chatto.api.v1.ListUsersRequest\x1a .chatto.api.v1.ListUsersResponse\x12H\n\x07GetUser\x12\x1d.chatto.api.v1.GetUserRequest\x1a\x1e.chatto.api.v1.GetUserResponse\x12Z\n\rBatchGetUsers\x12#.chatto.api.v1.BatchGetUsersRequest\x1a$.chatto.api.v1.BatchGetUsersResponse\x12f\n\x11UpdateUserProfile\x12\'.chatto.api.v1.UpdateUserProfileRequest\x1a(.chatto.api.v1.UpdateUserProfileResponse\x12W\n\x0cUploadAvatar\x12".chatto.api.v1.UploadAvatarRequest\x1a#.chatto.api.v1.UploadAvatarResponse\x12\\\n\x0cDeleteAvatar\x12".chatto.api.v1.DeleteAvatarRequest\x1a#.chatto.api.v1.DeleteAvatarResponse"\x03\x90\x02\x02B{\n\x11com.chatto.api.v1B\x10UserServiceProtoP\x01\xa2\x02\x03CAX\xaa\x02\rChatto.Api.V1\xca\x02\rChatto\\Api\\V1\xe2\x02\x19Chatto\\Api\\V1\\GPBMetadata\xea\x02\x0fChatto::Api::V1b\x06proto3',
+    b'\n chatto/api/v1/user_service.proto\x12\rchatto.api.v1\x1a google/protobuf/field_mask.proto\x1a\x1bbuf/validate/validate.proto\x1a\x1achatto/api/v1/common.proto\x1a$chatto/api/v1/member_directory.proto\x1a\x1echatto/api/v1/pagination.proto\x1a\x19chatto/api/v1/users.proto"~\n\x10ListUsersRequest\x12\x1f\n\x06search\x18\x01 \x01(\tR\x06searchB\x07\xbaH\x04r\x02\x18d\x12.\n\x04page\x18\x04 \x01(\x0b2\x1a.chatto.api.v1.PageRequestR\x04pageJ\x04\x08\x02\x10\x03J\x04\x08\x03\x10\x04R\x05limitR\x06offset"\x99\x01\n\x11ListUsersResponse\x124\n\x05users\x18\x01 \x03(\x0b2\x1e.chatto.api.v1.DirectoryMemberR\x05users\x12+\n\x04page\x18\x04 \x01(\x0b2\x17.chatto.api.v1.PageInfoR\x04pageJ\x04\x08\x02\x10\x03J\x04\x08\x03\x10\x04R\x0btotal_countR\x08has_more"\x9f\x01\n\x0eGetUserRequest\x12"\n\x07user_id\x18\x01 \x01(\tH\x00R\x06userIdB\x07\xbaH\x04r\x02\x10\x01\x12\x1f\n\x05login\x18\x02 \x01(\tH\x00R\x05loginB\x07\xbaH\x04r\x02\x10\x01\x12>\n\x1binclude_verified_identities\x18\x03 \x01(\x08R\x19includeVerifiedIdentitiesB\x08\n\x06target"\x97\x01\n\x0fGetUserResponse\x122\n\x04user\x18\x01 \x01(\x0b2\x1e.chatto.api.v1.DirectoryMemberR\x04user\x12P\n\x13verified_identities\x18\x02 \x03(\x0b2\x1f.chatto.api.v1.VerifiedIdentityR\x12verifiedIdentities"C\n\x14BatchGetUsersRequest\x12+\n\x08user_ids\x18\x01 \x03(\tR\x07userIdsB\x10\xbaH\r\x92\x01\n\x08\x01\x10d"\x04r\x02\x10\x01"M\n\x15BatchGetUsersResponse\x124\n\x05users\x18\x01 \x03(\x0b2\x1e.chatto.api.v1.DirectoryMemberR\x05users"\x97\x02\n\x18UpdateUserProfileRequest\x12 \n\x07user_id\x18\x01 \x01(\tR\x06userIdB\x07\xbaH\x04r\x02\x10\x01\x121\n\x0cdisplay_name\x18\x02 \x01(\tH\x00R\x0bdisplayNameB\t\xbaH\x06r\x04\x10\x01\x18 \x88\x01\x01\x12%\n\x05login\x18\x03 \x01(\tH\x01R\x05loginB\n\xbaH\x07r\x05\x10\x02\x18\xfe\x01\x88\x01\x01\x12\x1f\n\x03bio\x18\x04 \x01(\tH\x02R\x03bioB\x08\xbaH\x05r\x03\x18\xe8\x07\x88\x01\x01\x12;\n\x0bupdate_mask\x18\x05 \x01(\x0b2\x1a.google.protobuf.FieldMaskR\nupdateMaskB\x0f\n\r_display_nameB\x08\n\x06_loginB\x06\n\x04_bio"D\n\x19UpdateUserProfileResponse\x12\'\n\x04user\x18\x01 \x01(\x0b2\x13.chatto.api.v1.UserR\x04user"\x87\x01\n\x13UploadAvatarRequest\x120\n\x05image\x18\x04 \x01(\x0b2\x1a.chatto.api.v1.ImageUploadR\x05image\x12 \n\x07user_id\x18\x05 \x01(\tR\x06userIdB\x07\xbaH\x04r\x02\x10\x01J\x04\x08\x01\x10\x04R\x08filenameR\x0ccontent_type"?\n\x14UploadAvatarResponse\x12\'\n\x04user\x18\x01 \x01(\x0b2\x13.chatto.api.v1.UserR\x04user"7\n\x13DeleteAvatarRequest\x12 \n\x07user_id\x18\x01 \x01(\tR\x06userIdB\x07\xbaH\x04r\x02\x10\x01"?\n\x14DeleteAvatarResponse\x12\'\n\x04user\x18\x01 \x01(\x0b2\x13.chatto.api.v1.UserR\x04user2\xa2\x04\n\x0bUserService\x12N\n\tListUsers\x12\x1f.chatto.api.v1.ListUsersRequest\x1a .chatto.api.v1.ListUsersResponse\x12H\n\x07GetUser\x12\x1d.chatto.api.v1.GetUserRequest\x1a\x1e.chatto.api.v1.GetUserResponse\x12Z\n\rBatchGetUsers\x12#.chatto.api.v1.BatchGetUsersRequest\x1a$.chatto.api.v1.BatchGetUsersResponse\x12f\n\x11UpdateUserProfile\x12\'.chatto.api.v1.UpdateUserProfileRequest\x1a(.chatto.api.v1.UpdateUserProfileResponse\x12W\n\x0cUploadAvatar\x12".chatto.api.v1.UploadAvatarRequest\x1a#.chatto.api.v1.UploadAvatarResponse\x12\\\n\x0cDeleteAvatar\x12".chatto.api.v1.DeleteAvatarRequest\x1a#.chatto.api.v1.DeleteAvatarResponse"\x03\x90\x02\x02B{\n\x11com.chatto.api.v1B\x10UserServiceProtoP\x01\xa2\x02\x03CAX\xaa\x02\rChatto.Api.V1\xca\x02\rChatto\\Api\\V1\xe2\x02\x19Chatto\\Api\\V1\\GPBMetadata\xea\x02\x0fChatto::Api::V1b\x06proto3',
     [
         field_mask_pb.desc(),
         validate_pb.desc(),

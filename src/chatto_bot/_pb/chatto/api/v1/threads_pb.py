@@ -449,8 +449,7 @@ _ListThreadParticipantsResponseFields: TypeAlias = Literal["user_ids", "page"]
 
 class ListThreadParticipantsResponse(Message[_ListThreadParticipantsResponseFields]):
     """
-    A page of distinct thread authors. A thread without replies includes its
-    root author unless that user has been erased.
+    A page of distinct reply authors. A thread without replies has no participants.
 
     ```proto
     message chatto.api.v1.ListThreadParticipantsResponse
